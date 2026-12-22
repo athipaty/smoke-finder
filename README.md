@@ -18,6 +18,9 @@ npm run import        # load data/zones.json into MongoDB (needs MONGO_URI, e.g.
   and runs `src/engine.js` on the zones near the point, read from MongoDB
   (`smokezones`, `smokedsas`, `smokemeta`).
 - **Test page:** `public/index.html`, deployed by Vercel as a static site.
+- **Buses tab:** `/api/smoke/transport/*` on the same backend, with bus stops, live arrivals and
+  train alerts from LTA DataMall. The backend needs `LTA_ACCOUNT_KEY`; without it the tab says
+  bus times aren't available yet.
 - **Refreshing data:** run `npm run data` then `npm run import` on your machine.
   The import swaps collections in one step, so the API never sees half a dataset.
 

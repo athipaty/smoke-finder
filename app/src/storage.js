@@ -24,6 +24,7 @@ export const KEYS = {
   lastPing: 'sf.lastPing',
   installSnoozed: 'sf.installSnoozed',
   lastNearby: 'sf.lastNearby', // last Nearby results, for use without signal
+  busStops: 'sf.busStops', // saved bus stops
   offlineAreas: 'sf.offlineAreas', // map data around recent checks (offline.js)
 }
 

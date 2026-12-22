@@ -56,6 +56,13 @@ export const fetchArea = ({ lat, lng }) => postJson('/area', { lat, lng })
 // Real walking route (OneMap): { minutes, metres, path: [[lat, lng], ...] }
 export const fetchRoute = (from, to) => postJson('/route', { from: `${from.lat},${from.lng}`, to: `${to.lat},${to.lng}` })
 
+// Buses screen (LTA DataMall). Stop codes go in the body too: they say where someone is.
+export const transport = {
+  stops: ({ lat, lng }) => postJson('/transport/stops', { lat, lng }), // { stops, searchRadiusM }
+  arrivals: (codes) => postJson('/transport/arrivals', { stops: codes }), // { now, arrivals: { code: [{ no, buses }] | null } }
+  trains: () => request('/transport/trains'), // { disrupted, lines, messages }
+}
+
 // "Report a problem". report: { kind, message, lat?, lng?, verdict?, rules?, lang }
 export const sendReport = (report) =>
   request('/reports', { method: 'POST', device: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(report) })

@@ -4,7 +4,7 @@ import { useI18n } from '../i18n/index.jsx'
 // Privacy notice and terms of use. Kept in English (the version that applies);
 // other languages show a short note saying so. Every statement here must match
 // what the app and backend actually do: update this page when they change.
-const UPDATED = '28 October 2026'
+const UPDATED = '22 December 2026'
 
 const SECTIONS = [
   {
@@ -20,7 +20,7 @@ const SECTIONS = [
     title: 'Your location',
     icon: '📍',
     body: [
-      'When you check a spot, open Nearby, add a spot or ask for a walking route, the app sends your location to our server to look up the rules there. We do not keep it, except in the cases below.',
+      'When you check a spot, open Nearby or Buses, add a spot or ask for a walking route, the app sends your location to our server to look up the rules there. We do not keep it, except in the cases below.',
       'If you add a spot, its position is stored and shown to everyone. If you send a problem report and tick "Include my location", that location is stored with the report. If you turn on rule-change alerts, the positions of your saved spots are stored until you turn alerts off.',
       'If you search for a place, the words you type are sent to our server and passed on to OneMap to find it. We do not keep them.',
       'Your location is sent inside the request, not in the web address, so it is not written to our hosting provider’s request logs. Those logs (kept for a short time by Render) contain technical details such as the time, the page asked for and the network (IP) address.',
@@ -67,7 +67,7 @@ const SECTIONS = [
     title: 'Things kept only on your phone',
     icon: '📱',
     body: [
-      'Your saved spots, language, your answer to the age question and similar settings stay in your browser on your phone. So does your last Nearby list (up to 7 days old), and the map data around the last 5 places you checked (up to 30 days old), so the app works when you have no signal. Clearing the browser data for this site removes them.',
+      'Your saved spots and bus stops, language, your answer to the age question and similar settings stay in your browser on your phone. So does your last Nearby list (up to 7 days old), and the map data around the last 5 places you checked (up to 30 days old), so the app works when you have no signal. Clearing the browser data for this site removes them.',
     ],
   },
   {
@@ -81,7 +81,7 @@ const SECTIONS = [
     title: 'Other services we use',
     icon: '🔗',
     body: [
-      'Maps and walking routes: OneMap by the Singapore Land Authority (they receive the map area being shown and, for routes, the start and end points). Rules data: NEA open data and OpenStreetMap contributors. Weather: NEA via data.gov.sg (no personal data is sent). Walking directions open Google Maps when you tap them. The app is hosted on Vercel, the server on Render, data in MongoDB Atlas, and photos in Backblaze B2.',
+      'Maps and walking routes: OneMap by the Singapore Land Authority (they receive the map area being shown and, for routes, the start and end points). Rules data: NEA open data and OpenStreetMap contributors. Bus times and train alerts: LTA DataMall (our server asks for the bus stops you open; LTA does not receive your location, ID or network address). Weather: NEA via data.gov.sg (no personal data is sent). Walking directions open Google Maps when you tap them. The app is hosted on Vercel, the server on Render, data in MongoDB Atlas, and photos in Backblaze B2.',
     ],
   },
   {

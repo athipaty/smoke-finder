@@ -1,0 +1,344 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { fetchNearby, transport } from '../api.js'
+import { distanceText, metresBetween, spotTitle, walkMinutes } from '../format.js'
+import { useGeo } from '../geo.jsx'
+import { useI18n } from '../i18n/index.jsx'
+import { bestSpot, loadNeeds, loadShelteredChoice, toSpots } from '../spots.js'
+import { load, save, KEYS } from '../storage.js'
+
+const POLL_MS = 30_000
+const TICK_MS = 10_000 // how often the minutes are recounted
+const MAX_OPEN = 5 // the server answers for up to 5 stops at once
+const MAX_SAVED = 10
+const SLOW_MS = 3000
+const GONE_MS = 30_000 // a bus stays listed this long after its time
+
+// Not set up on the server, or a server from before this screen existed.
+const notReady = (err) => err.body?.code === 'not_configured' || err.status === 404
+
+function readSaved() {
+  try {
+    const list = JSON.parse(load(KEYS.busStops) ?? '[]')
+    return Array.isArray(list) ? list : []
+  } catch {
+    return []
+  }
+}
+
+// Live times for the open stops, asked for again every 30 s while the app is
+// on screen. A failed update keeps the last times, which count down and drop off.
+function useArrivals(codes) {
+  const [byStop, setByStop] = useState({}) // code -> services
+  const [failed, setFailed] = useState(null) // null | 'failed' | 'notReady'
+  const [offsetMs, setOffsetMs] = useState(0) // server clock minus phone clock
+  const [, tick] = useState(0)
+  const key = codes.join(',')
+
+  useEffect(() => {
+    if (!key) return
+    let cancelled = false
+    const update = () => {
+      if (document.visibilityState === 'hidden') return
+      transport
+        .arrivals(key.split(','))
+        .then(({ now, arrivals }) => {
+          if (cancelled) return
+          setOffsetMs(new Date(now).getTime() - Date.now())
+          setByStop((prev) => ({ ...prev, ...Object.fromEntries(Object.entries(arrivals).filter(([, v]) => v)) }))
+          setFailed(Object.values(arrivals).some((v) => !v) ? 'failed' : null)
+        })
+        .catch((err) => !cancelled && setFailed(notReady(err) ? 'notReady' : 'failed'))
+    }
+    update()
+    const poll = setInterval(update, POLL_MS)
+    const ticker = setInterval(() => tick((n) => n + 1), TICK_MS)
+    document.addEventListener('visibilitychange', update)
+    return () => {
+      cancelled = true
+      clearInterval(poll)
+      clearInterval(ticker)
+      document.removeEventListener('visibilitychange', update)
+    }
+  }, [key])
+
+  return { byStop, failed, nowMs: Date.now() + offsetMs }
+}
+
+const LOAD_STYLE = {
+  SEA: 'text-go dark:text-go-dark',
+  SDA: 'text-maybe dark:text-maybe-dark',
+  LSD: 'text-stop dark:text-stop-dark',
+}
+
+function Services({ services, nowMs }) {
+  const { t } = useI18n()
+  const minutes = (bus) => Math.floor((new Date(bus.at).getTime() - nowMs) / 60_000)
+  const label = (bus) => (minutes(bus) < 1 ? t('bus.now') : `${bus.live ? '' : '~'}${t('common.min', { n: minutes(bus) })}`)
+  const coming = services
+    .map((s) => ({ ...s, buses: s.buses.filter((b) => new Date(b.at).getTime() > nowMs - GONE_MS) }))
+    .filter((s) => s.buses.length)
+
+  if (!coming.length) return <p className="px-4 pb-3 text-sm text-stone-600 dark:text-stone-300">{t('bus.none')}</p>
+  return (
+    <ul className="divide-y divide-stone-100 border-t border-stone-100 dark:divide-stone-800 dark:border-stone-800">
+      {coming.map(({ no, buses: [next, ...later] }) => (
+        <li key={no} className="flex items-center gap-3 px-4 py-2.5">
+          <span className="w-16 shrink-0 text-xl font-bold tabular-nums">{no}</span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold tabular-nums">{label(next)}</span>
+            {LOAD_STYLE[next.load] && <span className={`block text-xs font-medium ${LOAD_STYLE[next.load]}`}>{t(`bus.load.${next.load}`)}</span>}
+          </span>
+          <span className="shrink-0 text-right text-sm tabular-nums text-stone-500 dark:text-stone-400">{later.map(label).join(' · ')}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+// The nearest legal place to a stop, looked up once per stop while the app is open.
+const spotLookups = new Map() // stop code -> Promise<spot | null>
+function nearestSpotTo(stop) {
+  if (!spotLookups.has(stop.code)) {
+    const lookup = fetchNearby(stop).then((nearby) =>
+      bestSpot(toSpots(nearby), { shelteredOnly: loadShelteredChoice() ?? Boolean(nearby.weather?.raining), needs: loadNeeds() }),
+    )
+    lookup.catch(() => spotLookups.delete(stop.code)) // try again next time
+    spotLookups.set(stop.code, lookup)
+  }
+  return spotLookups.get(stop.code)
+}
+
+function StopSpot({ stop }) {
+  const { t } = useI18n()
+  const [spot, setSpot] = useState(null)
+  useEffect(() => {
+    let cancelled = false
+    nearestSpotTo(stop).then(
+      (s) => !cancelled && setSpot(s),
+      () => {}, // an extra: leave it out
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [stop.code]) // a stop never moves; the object is new on every render
+
+  return (
+    <div className="border-t border-stone-100 px-4 py-3 text-sm dark:border-stone-800">
+      {spot && (
+        <Link to="/spot" state={{ spot, from: { lat: stop.lat, lng: stop.lng } }} className="flex items-center gap-3 active:opacity-70">
+          <span className="min-w-0 flex-1">
+            <span className="block text-xs text-stone-500 dark:text-stone-400">{t('nearest.title')}</span>
+            <span className="block truncate font-medium text-go dark:text-go-dark">{spotTitle(spot, t)}</span>
+          </span>
+          <span className="shrink-0 font-medium">🚶 {t('common.approxMin', { n: spot.walkMin })} ›</span>
+        </Link>
+      )}
+      <p className={`text-xs text-stone-500 dark:text-stone-400 ${spot ? 'mt-2' : ''}`}>🚭 {t('bus.rule')}</p>
+    </div>
+  )
+}
+
+function StopCard({ stop, open, onToggle, saved, onSave, services, failed, nowMs }) {
+  const { t } = useI18n()
+  return (
+    <li className="overflow-hidden rounded-2xl bg-white shadow-sm dark:bg-stone-900">
+      <div className="flex items-center">
+        <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 text-left active:opacity-70">
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">{stop.name}</span>
+            <span className="block truncate text-sm text-stone-500 dark:text-stone-400">
+              {stop.code} · {stop.road}
+            </span>
+          </span>
+          {stop.distanceM != null && (
+            <span className="shrink-0 text-right text-sm">
+              <span className="block font-medium">{t('common.approxMin', { n: walkMinutes(stop.distanceM) })}</span>
+              <span className="block text-stone-500 dark:text-stone-400">{distanceText(stop.distanceM)}</span>
+            </span>
+          )}
+          <span className={`shrink-0 text-stone-400 ${open ? 'rotate-180' : ''}`} aria-hidden="true">
+            ⌄
+          </span>
+        </button>
+        <button type="button" onClick={onSave} aria-pressed={saved} aria-label={t('bus.saveStop', { name: stop.name })} className="flex h-12 w-12 shrink-0 items-center justify-center text-xl text-maybe dark:text-maybe-dark">
+          {saved ? '★' : '☆'}
+        </button>
+      </div>
+      {open && (
+        <>
+          {services ? (
+            <Services services={services} nowMs={nowMs} />
+          ) : (
+            !failed && (
+              <p className="px-4 pb-3 text-sm text-stone-500 dark:text-stone-400" role="status">
+                {t('bus.loading')}
+              </p>
+            )
+          )}
+          {failed && (
+            <p className="px-4 py-3 text-sm text-stop dark:text-stop-dark" role="status">
+              {t(`bus.${failed}`)}
+            </p>
+          )}
+          <StopSpot stop={stop} />
+        </>
+      )}
+    </li>
+  )
+}
+
+export default function Buses() {
+  const { geo, locate } = useGeo()
+  const { t } = useI18n()
+  const [near, setNear] = useState({ status: 'idle', stops: [], radiusM: 0 })
+  const [slow, setSlow] = useState(false)
+  const [saved, setSaved] = useState(readSaved)
+  const [trains, setTrains] = useState(null)
+  const [chosen, setChosen] = useState(null) // open stop codes; null = the first stop
+
+  useEffect(() => {
+    if (geo.status === 'idle') locate()
+  }, [geo.status, locate])
+
+  useEffect(() => {
+    if (!geo.coords) return
+    let cancelled = false
+    setNear((n) => ({ ...n, status: 'loading' }))
+    setSlow(false)
+    const timer = setTimeout(() => setSlow(true), SLOW_MS)
+    transport
+      .stops(geo.coords)
+      .then(({ stops, searchRadiusM }) => !cancelled && setNear({ status: 'done', stops, radiusM: searchRadiusM }))
+      .catch((err) => !cancelled && setNear({ status: notReady(err) ? 'notReady' : 'failed', stops: [], radiusM: 0 }))
+      .finally(() => clearTimeout(timer))
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [geo.coords, geo.at])
+
+  useEffect(() => {
+    let cancelled = false
+    transport.trains().then(
+      (r) => !cancelled && setTrains(r),
+      () => {}, // unknown: say nothing rather than "all normal"
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [geo.at])
+
+  const isSaved = (stop) => saved.some((s) => s.code === stop.code)
+  const toggleSaved = useCallback(({ code, name, road, lat, lng }) => {
+    setSaved((prev) => {
+      const next = prev.some((s) => s.code === code) ? prev.filter((s) => s.code !== code) : [{ code, name, road, lat, lng }, ...prev].slice(0, MAX_SAVED)
+      save(KEYS.busStops, JSON.stringify(next))
+      return next
+    })
+  }, [])
+
+  const savedStops = saved
+    .map((s) => ({ ...s, distanceM: geo.coords ? Math.round(metresBetween(geo.coords, s)) : null }))
+    .sort((a, b) => (a.distanceM ?? 0) - (b.distanceM ?? 0))
+  const nearStops = near.stops.filter((s) => !isSaved(s))
+  const all = [...savedStops, ...nearStops]
+
+  // Opens the first stop by itself, once the list is settled.
+  const settled = near.status !== 'loading' && geo.status !== 'locating'
+  const open = chosen ?? (settled && all.length ? [all[0].code] : [])
+  const shown = open.filter((code) => all.some((s) => s.code === code))
+  const toggle = (code) => setChosen(open.includes(code) ? open.filter((c) => c !== code) : [...open, code].slice(-MAX_OPEN))
+  const { byStop, failed, nowMs } = useArrivals(shown)
+
+  const busy = geo.status === 'locating' || near.status === 'loading'
+  const list = (stops) => (
+    <ul className="mt-2 space-y-3">
+      {stops.map((s) => (
+        <StopCard
+          key={s.code}
+          stop={s}
+          open={open.includes(s.code)}
+          onToggle={() => toggle(s.code)}
+          saved={isSaved(s)}
+          onSave={() => {
+            setChosen(open) // saving moves the card; keep the same ones open
+            toggleSaved(s)
+          }}
+          services={byStop[s.code]}
+          failed={failed}
+          nowMs={nowMs}
+        />
+      ))}
+    </ul>
+  )
+  const heading = 'mt-5 text-sm font-semibold uppercase tracking-wide text-stone-500 dark:text-stone-400'
+
+  return (
+    <main className="flex flex-1 flex-col px-4 pb-4 pt-[calc(1.5rem+env(safe-area-inset-top))]">
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">{t('bus.title')}</h1>
+        {geo.coords && (
+          <button type="button" onClick={locate} disabled={busy} className="shrink-0 py-2 text-sm font-medium text-go disabled:opacity-50 dark:text-go-dark">
+            {t('near.refresh')}
+          </button>
+        )}
+      </div>
+
+      {trains?.disrupted && (
+        <section className="mt-3 rounded-2xl bg-red-100 px-4 py-3 text-sm text-red-900 dark:bg-red-950 dark:text-red-100" role="status">
+          <p className="font-semibold">
+            ⚠️ {t('bus.trains')}
+            {trains.lines.length > 0 && `: ${trains.lines.join(', ')}`}
+          </p>
+          {trains.messages.map((m) => (
+            <p key={m} className="mt-1" lang="en">
+              {m}
+            </p>
+          ))}
+        </section>
+      )}
+
+      {savedStops.length > 0 && (
+        <section>
+          <h2 className={heading}>{t('bus.saved')}</h2>
+          {list(savedStops)}
+        </section>
+      )}
+
+      {busy && (
+        <p className="mt-5 text-stone-500 dark:text-stone-400" role="status">
+          {geo.status === 'locating' ? t('common.locating') : slow ? t('check.slow') : t('near.loading')}
+        </p>
+      )}
+      {!busy && !geo.coords && (
+        <div className="mt-8 text-center">
+          <p className="text-stone-600 dark:text-stone-300">{geo.error ? t(`geo.${geo.error}`) : t('bus.needLocation')}</p>
+          <button type="button" onClick={locate} className="mt-4 rounded-xl bg-go px-6 py-3 font-semibold text-white dark:bg-go-dark dark:text-stone-950">
+            {t('common.useLocation')}
+          </button>
+        </div>
+      )}
+      {!busy && geo.coords && (
+        <>
+          {geo.error && <p className="mt-3 text-sm text-stop dark:text-stop-dark">{t(`geo.${geo.error}`)}</p>}
+          {near.status === 'notReady' && <p className="mt-5 text-stone-600 dark:text-stone-300">{t('bus.notReady')}</p>}
+          {near.status === 'failed' && (
+            <p className="mt-5 text-stop dark:text-stop-dark" role="alert">
+              {t('bus.stopsFailed')}
+            </p>
+          )}
+          {near.status === 'done' && near.stops.length === 0 && <p className="mt-5 text-stone-600 dark:text-stone-300">{t('bus.noneNearby', { m: near.radiusM })}</p>}
+        </>
+      )}
+      {nearStops.length > 0 && (
+        <section className={busy ? 'opacity-60' : ''}>
+          <h2 className={heading}>{t('bus.nearby')}</h2>
+          {list(nearStops)}
+        </section>
+      )}
+
+      {all.length > 0 && <p className="mt-4 text-xs text-stone-500 dark:text-stone-400">{t('bus.source')}</p>}
+    </main>
+  )
+}

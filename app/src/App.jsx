@@ -19,12 +19,13 @@ const loadSpotDetail = () => import('./screens/SpotDetail.jsx')
 const MapScreen = lazy(loadMapScreen)
 const SpotDetail = lazy(loadSpotDetail)
 const AddSpot = lazy(() => import('./screens/AddSpot.jsx'))
+const Buses = lazy(() => import('./screens/Buses.jsx'))
 const Admin = lazy(() => import('./screens/Admin.jsx'))
 const Report = lazy(() => import('./screens/Report.jsx'))
 
 // Each screen gets its own page title, so screen readers and the browser's
 // tab list say where you are. The spot screen keeps the app name.
-const TITLES = { '/': 'check.title', '/map': 'near.title', '/add': 'add.title', '/rules': 'rules.title', '/report': 'report.title', '/privacy': 'privacy.title' }
+const TITLES = { '/': 'check.title', '/map': 'near.title', '/buses': 'bus.title', '/add': 'add.title', '/rules': 'rules.title', '/report': 'report.title', '/privacy': 'privacy.title' }
 function PageTitle() {
   const { pathname } = useLocation()
   const { t } = useI18n()
@@ -78,6 +79,7 @@ export default function App() {
                   <Routes>
                     <Route path="/" element={<Check />} />
                     <Route path="/map" element={<MapScreen />} />
+                    <Route path="/buses" element={<Buses />} />
                     <Route path="/spot" element={<SpotDetail />} />
                     <Route path="/add" element={<AddSpot />} />
                     <Route path="/admin" element={<Admin />} />
