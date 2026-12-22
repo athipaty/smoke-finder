@@ -48,3 +48,11 @@ export function checkinKey(spot) {
   if (spot.kind === 'dsa') return `nea:${spot.neaId}`
   return null
 }
+
+// "3:15 pm", with the date too once it's more than half a day ago.
+export const savedAtText = (at, lang) =>
+  new Date(at).toLocaleString(lang === 'th' ? 'th-TH' : `${lang}-SG`, {
+    ...(Date.now() - at > 12 * 3_600_000 && { day: 'numeric', month: 'short' }),
+    hour: 'numeric',
+    minute: '2-digit',
+  })

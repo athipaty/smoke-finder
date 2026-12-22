@@ -318,4 +318,8 @@ export default {
   'kind.ntu.badge': "南大吸烟区",
   'kind.ntu.note': "南洋理工大学公布的指定吸烟区（截至 2025 年 10 月 15 日）。校园其他地方禁止吸烟，校方罚款 200 元起。",
   'detail.byNtu': "由南洋理工大学公布",
+
+  'nearest.loading': "正在寻找最近的合法地点…",
+  'nearest.title': "最近的合法地点",
+  'nearest.all': "查看全部",
 }

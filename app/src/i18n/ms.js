@@ -318,4 +318,8 @@ export default {
   'kind.ntu.badge': "Kawasan merokok NTU",
   'kind.ntu.note': "Kawasan merokok yang ditetapkan dalam senarai NTU sendiri (setakat 15 Okt 2025). Bahagian lain kampus bebas asap rokok, dengan denda kampus dari $200.",
   'detail.byNtu': "Disenaraikan oleh NTU (Universiti Teknologi Nanyang)",
+
+  'nearest.loading': "Mencari tempat sah terdekat…",
+  'nearest.title': "Tempat sah terdekat",
+  'nearest.all': "Lihat semua",
 }

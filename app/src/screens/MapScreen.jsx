@@ -3,10 +3,11 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Circle, CircleMarker, Tooltip } from 'react-leaflet'
 import { useGeo } from '../geo.jsx'
 import { fetchNearby, fetchRoutes } from '../api.js'
-import { distanceText, featureText, hoursText, metresBetween, spotTitle, walkMinutes } from '../format.js'
+import { distanceText, metresBetween, savedAtText, spotTitle, walkMinutes } from '../format.js'
+import { NEEDS, ROUTED, loadNeeds, loadShelteredChoice, matchesFilters, saveNearby, savedNearby, spotKey, subtitle, toSpots, withRoutes } from '../spots.js'
 import { useFavourites } from '../favourites.jsx'
 import { useI18n } from '../i18n/index.jsx'
-import { load, save, KEYS } from '../storage.js'
+import { save, KEYS } from '../storage.js'
 import SgMap from '../components/SgMap.jsx'
 import AlertsCard from '../components/AlertsCard.jsx'
 import ChangiCard from '../components/ChangiCard.jsx'
@@ -15,82 +16,6 @@ import { terminalFor } from '../../../src/changi.js'
 import { COLOURS } from '../colours.js'
 
 const MAX_FIT_M = 600 // don't zoom out for far-away spots; they're still in the list
-const ROUTED = 5 // the nearest spots get real walking times (F2), the rest an estimate
-const spotKey = (s) => `${s.lat.toFixed(6)},${s.lng.toFixed(6)}`
-
-// Feature filters. A spot passes if it's known to have the feature; NEA areas
-// (equipment unknown, and in Orchard the only legal places) always pass.
-const NEEDS = [
-  { key: 'hasAshtray', label: 'add.f.ashtray' },
-  { key: 'hasSeating', label: 'add.f.seats' },
-]
-const meetsNeeds = (s, needs) => s.kind === 'dsa' || needs.every((key) => s[key] === true)
-function loadNeeds() {
-  try {
-    const saved = JSON.parse(load(KEYS.needs) ?? '[]')
-    return NEEDS.map((n) => n.key).filter((key) => saved.includes(key))
-  } catch {
-    return []
-  }
-}
-
-// Real walking times replace the estimate, and the list is sorted by them.
-function withRoutes(spots, routes) {
-  if (!routes) return spots
-  return spots
-    .map((s) => {
-      const r = routes[spotKey(s)]
-      return r ? { ...s, walkMin: r.minutes, routeM: r.metres, routed: true } : s
-    })
-    .sort((a, b) => a.walkMin - b.walkMin || a.distanceM - b.distanceM)
-}
-
-function communityStatus(s, t) {
-  if (s.approximate) return t('status.approx')
-  if (s.stale) return t('status.stale')
-  return s.status === 'verified' ? t('status.verified') : t('status.unverified')
-}
-
-function subtitle(s, t) {
-  if (s.kind === 'open') return t('spot.openSubtitle')
-  const busy = s.busyNow > 0 ? t('busy.short', { n: s.busyNow }) : null
-  if (s.kind === 'dsa') return [busy, t('spot.neaArea'), s.description].filter(Boolean).join(' · ')
-  return [busy, communityStatus(s, t), featureText(s, t), hoursText(s, t)].filter(Boolean).join(' · ')
-}
-
-// All three kinds in one list, nearest first. Open areas are by definition
-// uncovered (anything under a roof is amber), so they count as unsheltered.
-function toSpots(nearby) {
-  const open = nearby.open.map((s, i) => ({ ...s, kind: 'open', id: `open-${i}`, sheltered: false }))
-  const dsas = nearby.dsas.map((d) => ({ ...d, kind: 'dsa', id: `dsa-${d.neaId}`, sheltered: null })) // shelter unknown
-  const community = (nearby.community ?? []).map((c) => ({ ...c, kind: 'community' }))
-  return [...open, ...dsas, ...community].sort((a, b) => a.distanceM - b.distanceM)
-}
-
-// Last good Nearby results, kept on the phone for when there's no signal.
-const MAX_SAVED_DAYS = 7
-function saveNearby(nearby) {
-  save(KEYS.lastNearby, JSON.stringify({ at: Date.now(), nearby: { ...nearby, weather: null } }))
-}
-function savedNearby(you) {
-  try {
-    const { at, nearby } = JSON.parse(load(KEYS.lastNearby))
-    if (Date.now() - at > MAX_SAVED_DAYS * 86_400_000) return null
-    // Distances were from where the user was then; work them out again.
-    // Who was there then says nothing about now, so drop the busy counts.
-    const fromYou = (s) => {
-      const distanceM = Math.round(metresBetween(you, s))
-      return { ...s, distanceM, walkMin: walkMinutes(distanceM), busyNow: 0 }
-    }
-    return {
-      at,
-      nearby: { ...nearby, open: nearby.open.map(fromYou), dsas: nearby.dsas.map(fromYou), community: (nearby.community ?? []).map(fromYou) },
-    }
-  } catch {
-    return null
-  }
-}
-
 export default function MapScreen() {
   const { geo, locate } = useGeo()
   const { t, lang } = useI18n()
@@ -106,11 +31,7 @@ export default function MapScreen() {
   const [state, setState] = useState({ status: 'idle', nearby: null, error: null, offlineAt: null })
   // { "lat,lng": { minutes, metres } } for the nearest spots, once OneMap answers
   const [routes, setRoutes] = useState(null)
-  // null = follow the weather; true/false = the user's own choice
-  const [shelteredChoice, setShelteredChoice] = useState(() => {
-    const saved = load(KEYS.shelteredOnly)
-    return saved === null ? null : saved === '1'
-  })
+  const [shelteredChoice, setShelteredChoice] = useState(loadShelteredChoice) // null = follow the weather
   const [needs, setNeeds] = useState(loadNeeds)
   const toggleNeed = (key) => {
     const next = needs.includes(key) ? needs.filter((k) => k !== key) : [...needs, key]
@@ -174,9 +95,7 @@ export default function MapScreen() {
   const shelteredOnly = shelteredChoice ?? Boolean(weather?.raining)
   const baseSpots = useMemo(() => (state.nearby ? toSpots(state.nearby) : []), [state.nearby])
   const allSpots = useMemo(() => withRoutes(baseSpots, routes), [baseSpots, routes])
-  // In rain, hide only spots known to be uncovered. NEA areas (shelter unknown)
-  // stay: in Orchard they're the only legal places at all.
-  const spots = allSpots.filter((s) => (!shelteredOnly || s.sheltered !== false) && meetsNeeds(s, needs))
+  const spots = allSpots.filter((s) => matchesFilters(s, { shelteredOnly, needs }))
   const you = origin
   const open = (spot) => navigate('/spot', { state: { spot, from: you } })
   const pick = (p) => {
@@ -291,11 +210,7 @@ export default function MapScreen() {
         {state.offlineAt && (
           <p className="mt-3 rounded-xl bg-amber-100 px-4 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100" role="status">
             {t('near.offline', {
-              when: new Date(state.offlineAt).toLocaleString(lang === 'th' ? 'th-TH' : `${lang}-SG`, {
-                ...(Date.now() - state.offlineAt > 12 * 3_600_000 && { day: 'numeric', month: 'short' }),
-                hour: 'numeric',
-                minute: '2-digit',
-              }),
+              when: savedAtText(state.offlineAt, lang),
             })}
           </p>
         )}

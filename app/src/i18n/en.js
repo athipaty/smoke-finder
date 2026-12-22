@@ -279,4 +279,8 @@ export default {
   'kind.ntu.badge': "NTU smoking area",
   'kind.ntu.note': "A designated smoking area on NTU's own list (as of 15 Oct 2025). The rest of the campus is smoke-free, with campus fines from $200.",
   'detail.byNtu': "Listed by NTU (Nanyang Technological University)",
+
+  'nearest.loading': "Finding the nearest legal spot…",
+  'nearest.title': "Nearest legal spot",
+  'nearest.all': "See all",
 }

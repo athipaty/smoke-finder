@@ -474,7 +474,8 @@ export default function SpotDetail() {
         {spot.kind === 'community' && !removed && <CommunityActions spot={spot} onChange={(fresh) => setSpot((s) => ({ ...s, ...fresh }))} />}
         {spot.kind === 'community' && !removed && <FixDetails spot={spot} onChange={(fresh) => setSpot((s) => ({ ...s, ...fresh }))} />}
 
-        <div className="mt-auto pb-4 pt-6">
+        {/* Always in reach, just above the tab bar, however long the page is. */}
+        <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 -mx-4 mt-auto bg-gradient-to-t from-stone-100 from-70% to-transparent px-4 pb-3 pt-6 dark:from-stone-950">
           <a
             href={directionsUrl(spot)}
             target="_blank"

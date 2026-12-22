@@ -8,6 +8,7 @@ import { useI18n } from '../i18n/index.jsx'
 import { sinceText } from '../format.js'
 import VerdictCard from '../components/VerdictCard.jsx'
 import ChangiCard from '../components/ChangiCard.jsx'
+import NearestSpot from '../components/NearestSpot.jsx'
 import InstallCard from '../components/InstallCard.jsx'
 import { terminalFor } from '../../../src/changi.js'
 import { parkWithDsas } from '../../../src/rules.js'
@@ -70,6 +71,7 @@ export default function Check() {
           </p>
         )}
         {result && <VerdictCard result={result} />}
+        {result && result.verdict !== 'green' && <NearestSpot key={geo.at} from={geo.coords} />}
         {result && (
           <Link
             to="/report"
@@ -154,14 +156,6 @@ export default function Check() {
         {result?.verdict === 'green' && !result.designatedArea && (
           <Link to="/add" className="block text-center text-sm font-medium text-[#7c3aed] underline">
             {t('check.addHere')}
-          </Link>
-        )}
-        {result && result.verdict !== 'green' && (
-          <Link
-            to="/map"
-            className="block w-full rounded-xl bg-go py-4 text-center text-lg font-semibold text-white active:opacity-80 dark:bg-go-dark dark:text-stone-950"
-          >
-            {t('check.findSpot')}
           </Link>
         )}
         <button
