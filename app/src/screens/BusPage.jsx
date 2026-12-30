@@ -3,13 +3,27 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { transport } from '../api.js'
 import { useArrivals } from '../arrivals.js'
 import { useBusAlerts } from '../busAlerts.js'
-import { clock, doubtful, serviceDay } from '../busLogic.js'
+import { busNumbers, clock, doubtful, serviceDay } from '../busLogic.js'
 import { Away, DoubleDecker, Freshness, LOADS, Load, PinButton, coming, idleText, plainStop, timeLabel, usePins, useStops } from '../components/busKit.jsx'
 import Icon from '../components/Icon.jsx'
 import { useI18n } from '../i18n/index.jsx'
 
 const routes = new Map() // bus number -> directions, kept while the app is open
 const ALERT_MINUTES = [3, 5, 10]
+
+// The route, trying the ways a number can be written; `found` is LTA's way.
+async function loadRoute(typed) {
+  let error
+  for (const no of busNumbers(typed)) {
+    try {
+      return { found: no, directions: (await transport.route(no)).directions }
+    } catch (err) {
+      if (err.body?.code !== 'unknown_bus') throw err
+      error = err
+    }
+  }
+  throw error
+}
 
 function useRoute(no, tries) {
   const [state, setState] = useState({ no: null, directions: null, error: null })
@@ -18,10 +32,10 @@ function useRoute(no, tries) {
     if (routes.has(no)) return setState({ no, directions: routes.get(no), error: null })
     let cancelled = false
     setState({ no, directions: null, error: null })
-    transport.route(no).then(
+    loadRoute(no).then(
       (r) => {
-        routes.set(no, r.directions)
-        if (!cancelled) setState({ no, directions: r.directions, error: null })
+        routes.set(r.found, r.directions)
+        if (!cancelled) setState({ no: r.found, directions: r.directions, error: null })
       },
       (err) => !cancelled && setState({ no, directions: null, error: err.body?.code === 'unknown_bus' ? 'unknown' : 'routeFailed' }),
     )
@@ -38,10 +52,13 @@ export default function BusPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const { t, lang } = useI18n()
-  const no = (params.get('no') ?? '').toUpperCase()
+  const no = params.get('no') ?? ''
   const code = params.get('stop')
   const [tries, setTries] = useState(0)
-  const { directions, error } = useRoute(no, tries)
+  const { no: found, directions, error } = useRoute(no, tries)
+  useEffect(() => {
+    if (directions && found !== no) setParams(code ? { no: found, stop: code } : { no: found }, { replace: true })
+  }, [directions, found])
   const { stops, nameOf } = useStops()
   const pins = usePins()
   const { alerts, turnOn, turnOff } = useBusAlerts()

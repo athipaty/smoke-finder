@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { arriveIn, bestRides, clock, doubtful, nextPollMs, searchStops, serviceDay, serviceToday, stopsNear, toStops } from '../app/src/busLogic.js'
+import { arriveIn, bestRides, busNumbers, clock, doubtful, nextPollMs, searchStops, serviceDay, serviceToday, stopsNear, toStops } from '../app/src/busLogic.js'
 
 const stops = toStops([
   ['09023', 'Opp Orchard Stn/ION', 'Orchard Turn', 1.30323, 103.83254],
@@ -89,4 +89,11 @@ test('a bus that leaves before you can walk there does not count', () => {
   const ride = { from: { distanceM: 350 }, to: { distanceM: 0 }, stops: 5 } // 5 min walk
   assert.equal(arriveIn(ride, [bus(2), bus(9)], now), 19)
   assert.equal(arriveIn(ride, [bus(2)], now), Infinity)
+})
+
+test('express buses are found however the e is typed', () => {
+  assert.deepEqual(busNumbers('14e'), ['14e', '14E'])
+  assert.deepEqual(busNumbers('14E'), ['14E', '14e'])
+  assert.deepEqual(busNumbers('2a'), ['2a', '2A'])
+  assert.deepEqual(busNumbers('143'), ['143'])
 })

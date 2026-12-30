@@ -63,6 +63,13 @@ export function arriveIn(ride, buses, nowMs) {
   return bus ? msLeft(bus, nowMs) / 60_000 + ride.stops * MIN_PER_STOP + ride.to.distanceM / WALK_M_PER_MIN : Infinity
 }
 
+// LTA writes express buses both ways ("14e", "951E") and other letters big ("2A"):
+// what to try, in order, for a number as someone typed it.
+export function busNumbers(typed) {
+  const big = typed.toUpperCase()
+  return [...new Set([typed, big, big.replace(/E$/, 'e')])]
+}
+
 // ---- Times ----
 export const msLeft = (bus, nowMs) => new Date(bus.at).getTime() - nowMs
 

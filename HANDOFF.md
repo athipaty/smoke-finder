@@ -21,15 +21,13 @@ personal details here.
 - Think like a commuter in Singapore and fix what people complain about in other bus apps.
 - As fast as possible, with few LTA calls, also when many people use it at once.
 - Every tab is for buses; smoking icons hidden.
-- **Keep building, and put it live once, later.** The bus work has not been approved to go live.
+- Changes go live only after the owner says yes, several together rather than one by one.
 - The owner uses an Android phone and prefers short, plain English.
 
 ## Where things stand
 
-| | Live now | On the branch, NOT live |
-| --- | --- | --- |
-| App (this repo) | `85e4f24` new design | bus-only app |
-| Server (center-kitchen-backend) | `375dce5` bus-stop fix | shared bus times, routes, first/last bus, direct buses, alerts |
+RideSoon went **live on 30 December 2026** with the owner's OK, server and app.
+`main` and the branch are the same in both repositories.
 
 Both on branch `claude/elegant-darwin-ccnxe1`. Live app: https://smoke-finder-eight.vercel.app
 
@@ -60,13 +58,13 @@ Both on branch `claude/elegant-darwin-ccnxe1`. Live app: https://smoke-finder-ei
 
 ## What is next
 
-1. Show the owner the screens and ask for one OK to go live.
+1. Done: live with the owner's OK. Ask again before each new release.
 2. **Name: RideSoon**, chosen by the owner on 30 December 2026. It fits buses and MRT, which the owner
    wants to add later. A web search found no app with this name; trademarks and web addresses were
    not checked. It is in `app/src/appName.js`, `app/index.html`, `app/public/manifest.webmanifest`,
    `app/public/sw.js`, and the picture made by `dev-checks/icons.cjs`. The web address is still
    smoke-finder-eight.vercel.app; changing it is for the owner to decide, in Vercel.
-3. Go live, **server first, then app** (below).
+3. MRT, when the owner says so.
 4. Then check on a real Android phone: location, a real alert with the phone locked, and times
    against a real bus stop. Alerts were only tested with pretend buses and a pretend phone.
 
@@ -96,7 +94,7 @@ Check after step 1: `POST /api/smoke/transport/route` with `{"no":"143"}` return
 ## Checks
 
 ```sh
-npm test                                   # 41 tests
+npm test                                   # 42 tests
 cd app && npm install && npx vite build && npx vite preview --port 4199 --strictPort
 node dev-checks/screens.cjs shots light en # pictures of each screen, made-up bus times (also: dark, zh ms ta th)
 node dev-checks/alert.cjs shots            # setting and cancelling an alert
@@ -111,6 +109,7 @@ Use build + preview, not the dev server, for pictures: it showed old files.
 
 - Public holidays run on Sunday times. The list is in `app/src/busLogic.js`; 2028 must be added.
   17 May, 20 May and 28 October 2027 were not confirmed from an official page.
+- LTA writes express buses with a small e ("14e"); `busNumbers` in `busLogic.js` handles both.
 - New text needs all five language files, or a test fails.
 - `app/src/screens/Privacy.jsx` must match what the app really does.
 - LTA is reported to allow 10 million calls a day; its terms page could not be opened to confirm.
