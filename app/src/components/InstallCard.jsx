@@ -23,11 +23,11 @@ export default function InstallCard() {
   }
 
   return (
-    <div className="mt-4 rounded-2xl bg-white p-4 shadow-sm dark:bg-stone-900">
+    <div className="card mt-3 p-4">
       <div className="flex items-start gap-3">
-        <img src="/icon.svg" alt="" className="h-10 w-10 shrink-0 rounded-xl" />
+        <img src="/icon.svg" alt="" className="h-12 w-12 shrink-0 rounded-2xl" />
         <div className="min-w-0">
-          <p className="font-semibold">{t('install.title')}</p>
+          <p className="font-extrabold">{t('install.title')}</p>
           <p className="text-sm text-stone-600 dark:text-stone-300">{t('install.body')}</p>
           {mode === 'ios' && (
             <p className="mt-2 text-sm">
@@ -38,12 +38,12 @@ export default function InstallCard() {
           )}
         </div>
       </div>
-      <div className="mt-3 flex justify-end gap-2 text-sm font-medium">
-        <button type="button" onClick={later} className="rounded-lg px-3 py-2 text-stone-500 dark:text-stone-400">
+      <div className="mt-3 flex justify-end gap-2 text-sm font-bold">
+        <button type="button" onClick={later} className="muted rounded-full px-4 py-2">
           {mode === 'ios' ? t('install.ok') : t('install.later')}
         </button>
         {mode === 'prompt' && (
-          <button type="button" onClick={() => install().then(() => setMode(installMode()))} className="rounded-lg bg-go px-4 py-2 text-white dark:bg-go-dark dark:text-stone-950">
+          <button type="button" onClick={() => install().then(() => setMode(installMode()))} className="rounded-full bg-go px-5 py-2 text-white dark:bg-go-dark dark:text-stone-950">
             {t('install.button')}
           </button>
         )}

@@ -93,7 +93,7 @@ export default function HelpView() {
   return (
     <div className="mt-4 space-y-3">
       {SECTIONS.map((s) => (
-        <section key={s.title} className="rounded-2xl bg-white p-4 shadow-sm dark:bg-stone-900">
+        <section key={s.title} className="rounded-3xl bg-white p-4 shadow-card dark:bg-stone-900">
           <h2 className="flex items-center gap-2 font-semibold">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-stone-100 text-base dark:bg-stone-800" aria-hidden="true">
               {s.icon}

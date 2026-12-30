@@ -303,4 +303,11 @@ export default {
   'bus.trains': "MRT/LRT disruption",
   'bus.rule': "No smoking at bus stops or within 5 m of them.",
   'bus.source': "Bus and train data from LTA DataMall. ~ means a timetable time, not live. Times can change.",
+
+  'check.why': "Why this answer?",
+  'check.tap': "Tap to check where you're standing",
+  'near.showList': "Show more of the list",
+  'near.showMap': "Show more of the map",
+  'near.details': "Details",
+  'common.close': "Close",
 }

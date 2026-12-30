@@ -2,6 +2,7 @@ import { RULES, NEA_SOURCE, RULES_CHECKED, PARKS_WITH_DSAS } from '../../../src/
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchMeta } from '../api.js'
+import Icon from '../components/Icon.jsx'
 import { LanguagePicker, useI18n } from '../i18n/index.jsx'
 
 // Same rules the checker uses, so the guide and the answers never disagree.
@@ -36,21 +37,22 @@ const ICONS = {
 
 // Section colours: the same red / amber / green as the check answers.
 const TONES = {
-  red: { dot: 'bg-stop dark:bg-stop-dark', edge: 'border-stop dark:border-stop-dark', tile: 'bg-red-50 text-red-900 dark:bg-red-950/60 dark:text-red-100' },
-  orange: { dot: 'bg-[#b45309]', edge: 'border-[#b45309]', tile: '' },
-  amber: { dot: 'bg-maybe dark:bg-maybe-dark', edge: 'border-maybe dark:border-maybe-dark', tile: 'bg-amber-50 text-amber-900 dark:bg-amber-950/60 dark:text-amber-100' },
-  green: { dot: 'bg-go dark:bg-go-dark', edge: 'border-go dark:border-go-dark', tile: 'bg-green-50 text-green-900 dark:bg-green-950/60 dark:text-green-100' },
+  red: { icon: 'close', solid: 'bg-stop text-white dark:bg-stop-dark dark:text-stone-950', tile: 'bg-stop-tint text-stop dark:bg-stop-deep dark:text-stop-dark' },
+  amber: { icon: 'alert', solid: 'bg-[#ffc24a] text-[#3a2500]', tile: 'bg-maybe-tint text-maybe dark:bg-maybe-deep dark:text-maybe-dark' },
+  green: { icon: 'check', solid: 'bg-go text-white dark:bg-go-dark dark:text-stone-950', tile: 'bg-go-tint text-go dark:bg-go-deep dark:text-go-dark' },
 }
 
 function Section({ id, title, tone, count, children }) {
   return (
     <section id={id} className="mt-7 scroll-mt-4">
-      <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-stone-600 dark:text-stone-300">
-        <span className={`h-2.5 w-2.5 rounded-full ${TONES[tone].dot}`} aria-hidden="true" />
+      <h2 className="section flex items-center gap-2.5">
+        <span className={`flex h-7 w-7 items-center justify-center rounded-full ${TONES[tone].solid}`}>
+          <Icon name={TONES[tone].icon} className="h-4 w-4" strokeWidth={3.5} />
+        </span>
         {title}
-        {count != null && <span className="font-normal text-stone-500 dark:text-stone-400">· {count}</span>}
+        {count != null && <span className="muted font-bold">{count}</span>}
       </h2>
-      <div className={`mt-2 overflow-hidden rounded-2xl border-l-4 bg-white shadow-sm dark:bg-stone-900 ${TONES[tone].edge}`}>{children}</div>
+      <div className="card mt-3 overflow-hidden">{children}</div>
     </section>
   )
 }
@@ -62,10 +64,10 @@ function RuleRow({ rule }) {
     <li>
       <details className="group">
         <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 active:bg-stone-100 dark:active:bg-stone-800 [&::-webkit-details-marker]:hidden">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-stone-100 text-lg dark:bg-stone-800" aria-hidden="true">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-stone-100 text-xl dark:bg-stone-800" aria-hidden="true">
             {ICONS[rule.id] ?? '•'}
           </span>
-          <span className="min-w-0 flex-1 font-medium">{ruleLabel(rule.id)}</span>
+          <span className="min-w-0 flex-1 font-bold">{ruleLabel(rule.id)}</span>
           {rule.bufferM > 0 && (
             <span className="shrink-0 rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-600 dark:bg-stone-800 dark:text-stone-300">
               {t('rules.around', { m: rule.bufferM })}
@@ -75,9 +77,9 @@ function RuleRow({ rule }) {
             <path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
         </summary>
-        <p className="px-4 pb-3 pl-16 text-sm text-stone-600 dark:text-stone-300">{ruleReason(rule.id)}</p>
+        <p className="px-4 pb-3 pl-[4.5rem] text-sm text-stone-600 dark:text-stone-300">{ruleReason(rule.id)}</p>
         {rule.id === 'park' && (
-          <p className="px-4 pb-3 pl-16 text-sm text-stone-600 dark:text-stone-300">
+          <p className="px-4 pb-3 pl-[4.5rem] text-sm text-stone-600 dark:text-stone-300">
             🌳 {t('park.listIntro')} {PARKS_WITH_DSAS.join(', ')}.
           </p>
         )}
@@ -115,11 +117,9 @@ function ShareApp() {
     <button
       type="button"
       onClick={share}
-      className="mt-7 flex w-full items-center justify-center gap-2 rounded-xl bg-go py-3.5 font-semibold text-white active:opacity-80 dark:bg-go-dark dark:text-stone-950"
+      className="btn-main mt-7 w-full"
     >
-      <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden="true">
-        <path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 002 2h10a2 2 0 002-2v-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
+      <Icon name="share" />
       {copied ? t('detail.copied') : t('shareApp.button')}
     </button>
   )
@@ -144,8 +144,8 @@ function AboutData() {
     : null
   return (
     <section className="mt-7">
-      <h2 className="text-sm font-semibold uppercase tracking-wide text-stone-600 dark:text-stone-300">{t('about.title')}</h2>
-      <ul className="mt-2 space-y-2 rounded-2xl bg-white p-4 text-sm shadow-sm dark:bg-stone-900">
+      <h2 className="section">{t('about.title')}</h2>
+      <ul className="card mt-3 space-y-2 p-4 text-sm">
         {date && (
           <li className="flex gap-2">
             <span aria-hidden="true">🗓️</span>
@@ -171,9 +171,9 @@ function Summary() {
   const { t } = useI18n()
   const jump = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   const tiles = [
-    { id: 'never', tone: 'red', icon: '🚭', label: t('rules.never'), n: BANNED.length },
-    { id: 'signs', tone: 'amber', icon: '⚠️', label: t('rules.checkSigns'), n: CHECK_SIGNS.length },
-    { id: 'allowed', tone: 'green', icon: '✅', label: t('rules.usually'), n: ALLOWED.length },
+    { id: 'never', tone: 'red', label: t('rules.never'), n: BANNED.length },
+    { id: 'signs', tone: 'amber', label: t('rules.checkSigns'), n: CHECK_SIGNS.length },
+    { id: 'allowed', tone: 'green', label: t('rules.usually'), n: ALLOWED.length },
   ]
   return (
     <div className="mt-4 grid grid-cols-3 gap-2">
@@ -182,13 +182,13 @@ function Summary() {
           key={tile.id}
           type="button"
           onClick={() => jump(tile.id)}
-          className={`flex flex-col items-start rounded-2xl p-3 text-left active:opacity-80 ${TONES[tile.tone].tile}`}
+          className={`flex flex-col items-start rounded-3xl p-3.5 text-left transition active:scale-[.97] ${TONES[tile.tone].tile}`}
         >
-          <span className="text-xl" aria-hidden="true">
-            {tile.icon}
+          <span className={`flex h-9 w-9 items-center justify-center rounded-full ${TONES[tile.tone].solid}`}>
+            <Icon name={TONES[tile.tone].icon} strokeWidth={3} />
           </span>
-          <span className="mt-1 text-2xl font-bold leading-none">{tile.n}</span>
-          <span className="mt-1 text-xs font-medium leading-tight">{tile.label}</span>
+          <span className="mt-3 text-3xl font-black leading-none">{tile.n}</span>
+          <span className="mt-1 text-sm font-bold leading-tight">{tile.label}</span>
         </button>
       ))}
     </div>
@@ -200,19 +200,10 @@ export default function Rules() {
   const day = (iso) =>
     new Date(`${iso}T12:00:00+08:00`).toLocaleDateString(lang === 'th' ? 'th-TH' : `${lang}-SG`, { day: 'numeric', month: 'short', year: 'numeric' })
   return (
-    <main className="px-4 pb-6 pt-[calc(1.5rem+env(safe-area-inset-top))]">
-      <div className="flex items-start justify-between gap-3">
-        <h1 className="text-2xl font-bold leading-tight">{t('rules.title')}</h1>
-        <LanguagePicker className="shrink-0" />
-      </div>
-
-      {/* The one thing to remember, then the details. */}
-      <div className="mt-4 flex gap-3 rounded-2xl bg-stone-900 p-4 text-white dark:bg-stone-800">
-        <span className="text-2xl" aria-hidden="true">
-          💸
-        </span>
-        <p className="text-sm leading-relaxed text-stone-100">{t('rules.intro')}</p>
-      </div>
+    <main className="screen block">
+      <LanguagePicker className="!flex ml-auto w-fit" />
+      <h1 className="title mt-2">{t('rules.title')}</h1>
+      <p className="mt-2 text-pretty font-semibold leading-relaxed text-stone-600 dark:text-stone-300">{t('rules.intro')}</p>
       {t('rules.translationNote') && <p className="mt-2 text-xs text-stone-500 dark:text-stone-400">{t('rules.translationNote')}</p>}
 
       <Summary />
@@ -221,15 +212,15 @@ export default function Rules() {
         <RuleList rules={BANNED} />
       </Section>
 
-      <Section id="orchard" title={t('rules.orchard')} tone="orange">
+      <Section id="orchard" title={t('rules.orchard')} tone="red">
         <div className="flex gap-3 px-4 py-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-stone-100 text-lg dark:bg-stone-800" aria-hidden="true">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-stone-100 text-xl dark:bg-stone-800" aria-hidden="true">
             {ICONS.orchard_nsz}
           </span>
           <div>
-            <p className="font-medium">{ruleLabel('orchard_nsz')}</p>
+            <p className="font-bold">{ruleLabel('orchard_nsz')}</p>
             <p className="mt-0.5 text-sm text-stone-600 dark:text-stone-300">{ruleReason('orchard_nsz')}</p>
-            <Link to="/map" className="mt-2 inline-block text-sm font-medium text-go underline dark:text-go-dark">
+            <Link to="/map" className="link mt-2 inline-block text-sm">
               {t('rules.orchardExtra')}
             </Link>
           </div>
@@ -257,7 +248,7 @@ export default function Rules() {
 
       <AboutData />
 
-      <div className="mt-7 space-y-3 rounded-2xl bg-stone-200/60 p-4 text-xs text-stone-600 dark:bg-stone-900/60 dark:text-stone-400">
+      <div className="muted mt-7 space-y-3 px-1 text-xs leading-relaxed">
         <p>
           {t('disclaimer')} {t('rules.source')}{' '}
           <a href={NEA_SOURCE} target="_blank" rel="noopener noreferrer" className="underline">
@@ -278,18 +269,18 @@ export default function Rules() {
         </p>
       </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
-        <Link to="/report" className="flex items-center gap-2 rounded-xl bg-white p-3 font-medium shadow-sm active:opacity-80 dark:bg-stone-900">
-          <span aria-hidden="true">🛠️</span>
+      <div className="mt-5 grid grid-cols-2 gap-3 text-sm">
+        <Link to="/report" className="card flex flex-col gap-2 p-4 font-bold leading-snug active:opacity-80">
+          <Icon name="flag" className="h-6 w-6 text-go dark:text-go-dark" />
           {t('rules.report')}
         </Link>
         <a
           href="https://www.healthhub.sg/programmes/iquit"
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-2 rounded-xl bg-white p-3 font-medium shadow-sm active:opacity-80 dark:bg-stone-900"
+          className="card flex flex-col gap-2 p-4 font-bold leading-snug active:opacity-80"
         >
-          <span aria-hidden="true">💚</span>
+          <Icon name="heart" className="h-6 w-6 text-go dark:text-go-dark" />
           <span>
             <span className="block text-xs font-normal text-stone-500 dark:text-stone-400">{t('rules.quit')}</span>
             {t('onb.iquit')}

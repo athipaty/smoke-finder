@@ -6,6 +6,7 @@ import { addSpot, admin, checkSpot } from '../api.js'
 import { useI18n } from '../i18n/index.jsx'
 import SgMap from '../components/SgMap.jsx'
 import PlaceSearch from '../components/PlaceSearch.jsx'
+import Icon from '../components/Icon.jsx'
 import { COLOURS } from '../colours.js'
 
 const CHECK_DELAY_MS = 600
@@ -13,22 +14,22 @@ const SG_CENTRE = { lat: 1.3521, lng: 103.8198 } // where a moderator without GP
 const EMPTY_FORM = { name: '', hours: '', allDay: false, sheltered: false, hasAshtray: false, hasSeating: false }
 
 const FEATURES = [
-  { key: 'sheltered', label: 'add.f.sheltered', hint: 'add.f.shelteredHint', icon: '☂️' },
-  { key: 'hasAshtray', label: 'add.f.ashtray', hint: 'add.f.ashtrayHint', icon: '🗑️' },
-  { key: 'hasSeating', label: 'add.f.seats', hint: 'add.f.seatsHint', icon: '🪑' },
+  { key: 'sheltered', label: 'add.f.sheltered', hint: 'add.f.shelteredHint', icon: 'umbrella' },
+  { key: 'hasAshtray', label: 'add.f.ashtray', hint: 'add.f.ashtrayHint', icon: 'bin' },
+  { key: 'hasSeating', label: 'add.f.seats', hint: 'add.f.seatsHint', icon: 'seat' },
 ]
 
 // The pin's rules check as a banner, in the same colours and marks as answers.
 const BANNERS = {
-  green: { box: 'bg-green-50 text-green-900 dark:bg-green-950/60 dark:text-green-100', mark: '✓' },
-  amber: { box: 'bg-amber-50 text-amber-900 dark:bg-amber-950/60 dark:text-amber-100', mark: '!' },
-  red: { box: 'bg-red-50 text-red-900 dark:bg-red-950/60 dark:text-red-100', mark: '✕' },
-  wait: { box: 'bg-stone-100 text-stone-600 dark:bg-stone-800 dark:text-stone-300', mark: '…' },
+  green: { box: 'bg-go-tint text-go dark:bg-go-deep dark:text-go-dark', mark: '✓' },
+  amber: { box: 'bg-maybe-tint text-maybe dark:bg-maybe-deep dark:text-maybe-dark', mark: '!' },
+  red: { box: 'bg-stop-tint text-stop dark:bg-stop-deep dark:text-stop-dark', mark: '✕' },
+  wait: { box: 'bg-stone-200 text-stone-600 dark:bg-stone-800 dark:text-stone-300', mark: '…' },
 }
 function Banner({ tone, children }) {
   const b = BANNERS[tone]
   return (
-    <p className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium ${b.box}`}>
+    <p className={`flex items-center gap-2 rounded-2xl px-4 py-3 text-sm font-bold ${b.box}`}>
       <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white/70 text-xs font-bold dark:bg-black/30" aria-hidden="true">
         {b.mark}
       </span>
@@ -134,12 +135,12 @@ export default function AddSpot() {
   if (!start) {
     return (
       <main className="flex flex-1 flex-col justify-center px-6 text-center">
-        <h1 className="text-xl font-bold">{t('add.title')}</h1>
+        <h1 className="title">{t('add.title')}</h1>
         <p className="mt-2 text-stone-600 dark:text-stone-300">
           {geo.status === 'locating' ? t('common.locating') : geo.error ? t(`geo.${geo.error}`) : t('add.needLocation')}
         </p>
         {geo.status !== 'locating' && (
-          <button type="button" onClick={locate} className="mx-auto mt-6 rounded-xl bg-go px-6 py-3 font-semibold text-white dark:bg-go-dark dark:text-stone-950">
+          <button type="button" onClick={locate} className="btn-main mx-auto mt-6">
             {t('common.useLocation')}
           </button>
         )}
@@ -149,18 +150,18 @@ export default function AddSpot() {
 
   return (
     <main className="flex flex-1 flex-col">
-      <div className="relative">
-        <SgMap center={start} fit={[start]} zoomControl={false} className="h-[36dvh] w-full">
+      <div className="relative isolate" style={{ '--map-covered': '28px' }}>
+        <SgMap center={start} fit={[start]} cover={{ top: 0, bottom: 28 }} className="h-[36dvh] w-full">
           <CentreTracker onMove={setPin} />
         </SgMap>
         {/* Fixed pin: the spot is wherever the map centre is. */}
-        <svg viewBox="0 0 24 32" className="pointer-events-none absolute left-1/2 top-1/2 z-[400] h-10 w-8 -translate-x-1/2 -translate-y-full" aria-hidden="true">
+        <svg viewBox="0 0 24 32" className="pointer-events-none absolute left-1/2 top-1/2 z-[400] h-12 w-10 -translate-x-1/2 -translate-y-full" aria-hidden="true">
           <path d="M12 31s10-11.3 10-19A10 10 0 0 0 2 12c0 7.7 10 19 10 19z" fill={COLOURS.community} stroke="#fff" strokeWidth="2" />
           <circle cx="12" cy="12" r="4" fill="#fff" />
         </svg>
         <Link
           to="/map"
-          className="absolute left-3 top-[calc(0.75rem+env(safe-area-inset-top))] z-[400] rounded-full bg-white/95 px-4 py-2 text-sm font-semibold shadow dark:bg-stone-900/95"
+          className="absolute left-3 top-[calc(0.75rem+env(safe-area-inset-top))] z-[400] flex h-11 items-center rounded-full bg-white px-5 text-sm font-bold shadow-float dark:bg-stone-900"
         >
           {t('add.cancel')}
         </Link>
@@ -168,7 +169,7 @@ export default function AddSpot() {
           <button
             type="button"
             onClick={() => setSearching((s) => !s)}
-            className="absolute right-3 top-[calc(0.75rem+env(safe-area-inset-top))] z-[400] rounded-full bg-white/95 px-4 py-2 text-sm font-semibold shadow dark:bg-stone-900/95"
+            className="absolute right-3 top-[calc(0.75rem+env(safe-area-inset-top))] z-[400] flex h-11 items-center rounded-full bg-white px-5 text-sm font-bold shadow-float dark:bg-stone-900"
           >
             {t('search.short')}
           </button>
@@ -186,9 +187,9 @@ export default function AddSpot() {
         </div>
       )}
 
-      <form onSubmit={onSubmit} className="flex flex-1 flex-col px-4 pt-4">
-        <h1 className="text-xl font-bold">{t('add.title')}</h1>
-        <p className="text-sm text-stone-500 dark:text-stone-400">{t('add.moveMap')}</p>
+      <form onSubmit={onSubmit} className="relative -mt-7 flex flex-1 flex-col rounded-t-[1.75rem] bg-stone-100 px-4 pt-5 dark:bg-stone-950">
+        <h1 className="title">{t('add.title')}</h1>
+        <p className="muted font-semibold">{t('add.moveMap')}</p>
         {moderator && (
           <p className="mt-2 rounded-xl px-3 py-2 text-sm text-white" style={{ backgroundColor: COLOURS.community }} lang="en">
             Moderator: add spots anywhere (Search to jump), no daily limit. They show as verified.
@@ -204,35 +205,35 @@ export default function AddSpot() {
           {FEATURES.map((f) => (
             <label
               key={f.key}
-              className={`flex cursor-pointer flex-col rounded-xl px-3 py-2 text-sm shadow-sm ${form[f.key] ? 'text-white' : 'bg-white dark:bg-stone-900'}`}
+              className={`flex cursor-pointer flex-col rounded-3xl p-3.5 text-sm shadow-card transition active:scale-[.97] ${form[f.key] ? 'text-white' : 'bg-white dark:bg-stone-900'}`}
               style={form[f.key] ? { backgroundColor: COLOURS.community } : undefined}
             >
               <input type="checkbox" className="sr-only" checked={form[f.key]} onChange={(e) => setForm({ ...form, [f.key]: e.target.checked })} />
               <span className="flex items-center justify-between text-lg" aria-hidden="true">
-                {f.icon}
-                {form[f.key] && <span className="text-sm font-bold">✓</span>}
+                <Icon name={f.icon} className="h-7 w-7" />
+                {form[f.key] && <Icon name="check" strokeWidth={3.5} />}
               </span>
-              <span className="mt-1 font-medium">{t(f.label)}</span>
+              <span className="mt-2 font-extrabold leading-tight">{t(f.label)}</span>
               <span className={`text-xs ${form[f.key] ? 'text-white' : 'text-stone-500 dark:text-stone-400'}`}>{t(f.hint)}</span>
             </label>
           ))}
         </fieldset>
 
-        <div className="mt-3 space-y-3 rounded-2xl bg-white p-3 shadow-sm dark:bg-stone-900">
+        <div className="card mt-3 space-y-4 p-4">
         <label className="block text-sm">
-          <span className="font-medium">{t('add.name')}</span>
+          <span className="font-extrabold">{t('add.name')}</span>
           <input
             type="text"
             maxLength={60}
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
             placeholder={t('add.namePlaceholder')}
-            className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 dark:border-stone-700 dark:bg-stone-900"
+            className="field mt-1.5"
           />
         </label>
 
         <div className="text-sm">
-          <label htmlFor="add-hours" className="font-medium">
+          <label htmlFor="add-hours" className="font-extrabold">
             {t('add.hours')}
           </label>
           <div className="mt-1 flex items-center gap-3">
@@ -244,10 +245,10 @@ export default function AddSpot() {
               disabled={form.allDay}
               onChange={(e) => setForm({ ...form, hours: e.target.value })}
               placeholder={form.allDay ? t('hours.24h') : t('add.hoursPlaceholder')}
-              className="min-w-0 flex-1 rounded-xl border border-stone-300 bg-white px-3 py-2 disabled:opacity-60 dark:border-stone-700 dark:bg-stone-900"
+              className="field min-w-0 flex-1 disabled:opacity-60"
             />
             <label className="flex shrink-0 items-center gap-1.5">
-              <input type="checkbox" checked={form.allDay} onChange={(e) => setForm({ ...form, allDay: e.target.checked })} className="h-4 w-4 accent-go" />
+              <input type="checkbox" checked={form.allDay} onChange={(e) => setForm({ ...form, allDay: e.target.checked })} className="h-5 w-5 accent-go" />
               {t('add.allDay')}
             </label>
           </div>
@@ -255,16 +256,16 @@ export default function AddSpot() {
 
         </div>
 
-        <label className="mt-3 flex cursor-pointer items-center gap-3 rounded-2xl border-2 border-dashed border-stone-300 p-3 active:opacity-80 dark:border-stone-700">
+        <label className="mt-3 flex cursor-pointer items-center gap-3 rounded-3xl border-2 border-dashed border-stone-300 p-3 active:opacity-80 dark:border-stone-700">
           {preview ? (
             <img src={preview} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
           ) : (
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-stone-100 text-2xl dark:bg-stone-800" aria-hidden="true">
-              📷
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300">
+              <Icon name="camera" className="h-7 w-7" />
             </span>
           )}
           <span className="text-sm">
-            <span className="block font-medium">{photo ? t('add.changePhoto') : t('add.photo')}</span>
+            <span className="block font-extrabold">{photo ? t('add.changePhoto') : t('add.photo')}</span>
             <span className="block text-xs text-stone-500 dark:text-stone-400">{t('add.photoHint')}</span>
           </span>
           <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
@@ -285,7 +286,7 @@ export default function AddSpot() {
           <button
             type="submit"
             disabled={blocked || submit.status === 'saving'}
-            className="w-full rounded-xl py-4 text-lg font-semibold text-white active:opacity-80 disabled:opacity-50"
+            className="btn w-full text-lg text-white"
             style={{ backgroundColor: COLOURS.community }}
           >
             {submit.status === 'saving' ? t('add.saving') : t('add.submit')}

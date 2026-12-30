@@ -34,7 +34,7 @@ export default function PlaceSearch({ onPick, onClose }) {
   }, [query])
 
   return (
-    <div className="mt-3 rounded-2xl bg-white p-3 shadow-sm dark:bg-stone-900">
+    <div className="rounded-3xl bg-white p-2 shadow-float dark:bg-stone-900">
       <div className="flex items-center gap-2">
         <input
           ref={input}
@@ -46,32 +46,32 @@ export default function PlaceSearch({ onPick, onClose }) {
           aria-label={t('search.placeholder')}
           enterKeyHint="search"
           maxLength={80}
-          className="min-w-0 flex-1 rounded-xl bg-stone-100 px-3 py-2.5 text-base outline-none focus:ring-2 focus:ring-go dark:bg-stone-800"
+          className="min-w-0 flex-1 rounded-2xl bg-stone-100 px-4 py-2.5 text-base font-semibold outline-none focus-visible:outline-none focus:ring-2 focus:ring-go dark:bg-stone-800"
         />
-        <button type="button" onClick={onClose} className="shrink-0 px-2 py-2 text-sm font-medium text-stone-500 dark:text-stone-400">
+        <button type="button" onClick={onClose} className="shrink-0 px-2 py-2 text-sm link">
           {t('search.cancel')}
         </button>
       </div>
 
       {state.status === 'loading' && (
-        <p className="px-1 pt-2 text-sm text-stone-500 dark:text-stone-400" role="status">
+        <p className="px-3 py-2 text-sm text-stone-500 dark:text-stone-400" role="status">
           {t('search.searching')}
         </p>
       )}
       {state.status === 'error' && (
-        <p className="px-1 pt-2 text-sm text-stop dark:text-stop-dark" role="alert">
+        <p className="px-3 py-2 text-sm text-stop dark:text-stop-dark" role="alert">
           {state.error}
         </p>
       )}
       {state.status === 'done' && state.results.length === 0 && (
-        <p className="px-1 pt-2 text-sm text-stone-500 dark:text-stone-400">{t('search.none')}</p>
+        <p className="px-3 py-2 text-sm text-stone-500 dark:text-stone-400">{t('search.none')}</p>
       )}
       {state.results.length > 0 && (
-        <ul className="mt-2 divide-y divide-stone-100 dark:divide-stone-800">
+        <ul className="mt-1 max-h-[55dvh] divide-y overflow-y-auto divide-stone-100 dark:divide-stone-800">
           {state.results.map((p) => (
             <li key={`${p.name}|${p.lat},${p.lng}`}>
-              <button type="button" onClick={() => onPick(p)} className="w-full px-1 py-2.5 text-left active:bg-stone-100 dark:active:bg-stone-800">
-                <span className="block font-medium">{p.name}</span>
+              <button type="button" onClick={() => onPick(p)} className="w-full rounded-xl px-3 py-2.5 text-left active:bg-stone-100 dark:active:bg-stone-800">
+                <span className="block font-bold">{p.name}</span>
                 {p.address && <span className="block text-sm text-stone-500 dark:text-stone-400">{p.address}</span>}
               </button>
             </li>

@@ -42,7 +42,7 @@ export default function ErrorsView() {
       {!state.loading && !state.error && state.errors.length === 0 && <p className="mt-4 text-stone-500 dark:text-stone-400">No errors. 🎉</p>}
       <ul className="mt-3 space-y-3">
         {state.errors.map((e) => (
-          <li key={e.id} className="rounded-2xl bg-white p-4 shadow-sm dark:bg-stone-900">
+          <li key={e.id} className="rounded-3xl bg-white p-4 shadow-card dark:bg-stone-900">
             <p className="break-words font-mono text-sm font-semibold">{e.message}</p>
             <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">
               {e.count}× · last {sinceText(e.lastAt, t)} · first {sinceText(e.firstAt, t)}

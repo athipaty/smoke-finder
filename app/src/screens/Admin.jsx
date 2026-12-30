@@ -185,7 +185,7 @@ function SpotCard({ spot, onChange, onRemoved }) {
   const button = 'rounded-lg bg-stone-100 px-3 py-1.5 text-sm font-medium disabled:opacity-50 dark:bg-stone-800'
 
   return (
-    <li className="rounded-2xl bg-white p-4 shadow-sm dark:bg-stone-900">
+    <li className="rounded-3xl bg-white p-4 shadow-card dark:bg-stone-900">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex flex-wrap gap-1.5">
@@ -331,7 +331,7 @@ export default function Admin() {
             role="tab"
             aria-selected={view === v.id}
             onClick={() => setView(v.id)}
-            className={`flex-1 rounded-lg py-1.5 ${view === v.id ? 'bg-white shadow-sm dark:bg-stone-900' : 'text-stone-600 dark:text-stone-300'}`}
+            className={`flex-1 rounded-lg py-1.5 ${view === v.id ? 'bg-white shadow-card dark:bg-stone-900' : 'text-stone-600 dark:text-stone-300'}`}
           >
             {v.label}
           </button>
@@ -361,7 +361,7 @@ export default function Admin() {
                 aria-pressed={filter === f.id}
                 onClick={() => setFilter(f.id)}
                 className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-medium ${
-                  filter === f.id ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900' : 'bg-white shadow-sm dark:bg-stone-900'
+                  filter === f.id ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900' : 'bg-white shadow-card dark:bg-stone-900'
                 }`}
               >
                 {f.label}

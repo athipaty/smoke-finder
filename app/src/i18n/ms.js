@@ -342,4 +342,11 @@ export default {
   'bus.trains': "Gangguan MRT/LRT",
   'bus.rule': "Dilarang merokok di perhentian bas dan dalam jarak 5 m darinya.",
   'bus.source': "Data bas dan kereta api daripada LTA DataMall. ~ bermaksud masa mengikut jadual, bukan langsung. Masa boleh berubah.",
+
+  'check.why': "Mengapa jawapan ini?",
+  'check.tap': "Ketik untuk semak tempat anda berdiri",
+  'near.showList': "Tunjuk lebih banyak senarai",
+  'near.showMap': "Tunjuk lebih banyak peta",
+  'near.details': "Butiran",
+  'common.close': "Tutup",
 }

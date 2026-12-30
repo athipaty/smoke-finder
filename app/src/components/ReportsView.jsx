@@ -51,7 +51,7 @@ export default function ReportsView() {
               aria-pressed={status === s}
               onClick={() => setStatus(s)}
               className={`rounded-full px-3 py-1 text-sm font-medium capitalize ${
-                status === s ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900' : 'bg-white shadow-sm dark:bg-stone-900'
+                status === s ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900' : 'bg-white shadow-card dark:bg-stone-900'
               }`}
             >
               {s}
@@ -66,7 +66,7 @@ export default function ReportsView() {
 
       <ul className="mt-3 space-y-3">
         {state.reports.map((r) => (
-          <li key={r.id} className="rounded-2xl bg-white p-4 text-sm shadow-sm dark:bg-stone-900">
+          <li key={r.id} className="rounded-3xl bg-white p-4 text-sm shadow-card dark:bg-stone-900">
             <div className="flex items-baseline justify-between gap-2">
               <p className="font-semibold">{KIND_LABEL[r.kind] ?? r.kind}</p>
               <p className="shrink-0 text-xs text-stone-500 dark:text-stone-400">

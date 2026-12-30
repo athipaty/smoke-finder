@@ -342,4 +342,11 @@ export default {
   'bus.trains': "地铁/轻轨服务受阻",
   'bus.rule': "公交车站及其 5 米范围内禁止吸烟。",
   'bus.source': "公交和地铁数据来自 LTA DataMall。~ 表示时刻表时间，并非实时。时间可能变动。",
+
+  'check.why': "为什么是这个结果？",
+  'check.tap': "点一下，查询您所在的位置",
+  'near.showList': "展开列表",
+  'near.showMap': "展开地图",
+  'near.details': "详情",
+  'common.close': "关闭",
 }

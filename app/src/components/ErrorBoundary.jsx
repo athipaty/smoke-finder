@@ -20,12 +20,12 @@ export default class ErrorBoundary extends Component {
     if (!this.state.failed) return this.props.children
     return (
       <main className="flex flex-1 flex-col items-center justify-center px-6 text-center" role="alert">
-        <h1 className="text-xl font-bold">{translate('crash.title')}</h1>
+        <h1 className="title">{translate('crash.title')}</h1>
         <p className="mt-2 text-stone-600 dark:text-stone-300">{translate('crash.body')}</p>
         <button
           type="button"
           onClick={() => window.location.assign('/')}
-          className="mt-6 rounded-xl bg-go px-6 py-3 font-semibold text-white dark:bg-go-dark dark:text-stone-950"
+          className="btn-main mt-6"
         >
           {translate('crash.reload')}
         </button>

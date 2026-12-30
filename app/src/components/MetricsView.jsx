@@ -22,7 +22,7 @@ function Tile({ label, unit, metric }) {
   const known = value !== null && value !== undefined
   const met = known && (lowerIsBetter ? value <= target : value >= target)
   return (
-    <div className="rounded-2xl bg-white p-3 shadow-sm dark:bg-stone-900">
+    <div className="rounded-3xl bg-white p-3 shadow-card dark:bg-stone-900">
       <p className="text-xs text-stone-500 dark:text-stone-400">{label}</p>
       <p className="mt-1 text-2xl font-bold tabular-nums">{known ? `${value.toLocaleString('en-SG')}${unit}` : '–'}</p>
       <p className="text-xs text-stone-500 dark:text-stone-400">
@@ -45,7 +45,7 @@ function DailyBars({ title, days, field }) {
   const max = Math.max(1, peak) // bar scale; avoids dividing by zero on an empty fortnight
   const last = days.at(-1)
   return (
-    <figure className="rounded-2xl bg-white p-4 shadow-sm dark:bg-stone-900">
+    <figure className="rounded-3xl bg-white p-4 shadow-card dark:bg-stone-900">
       <figcaption className="flex items-baseline justify-between text-sm">
         <span className="font-medium">{title}</span>
         <span className="text-stone-500 dark:text-stone-400">
@@ -111,7 +111,7 @@ export default function MetricsView() {
       <DailyBars title="Active devices per day" days={days} field="actives" />
       <DailyBars title="Checks per day" days={days} field="checks" />
 
-      <details className="rounded-2xl bg-white p-4 text-sm shadow-sm dark:bg-stone-900">
+      <details className="rounded-3xl bg-white p-4 text-sm shadow-card dark:bg-stone-900">
         <summary className="cursor-pointer font-medium">Daily numbers (table)</summary>
         <div className="mt-2 overflow-x-auto">
           <table className="w-full text-right tabular-nums">
@@ -145,7 +145,7 @@ export default function MetricsView() {
         </div>
       </details>
 
-      <div className="rounded-2xl bg-white p-4 text-sm shadow-sm dark:bg-stone-900">
+      <div className="rounded-3xl bg-white p-4 text-sm shadow-card dark:bg-stone-900">
         <p className="font-medium">Data</p>
         <p className="text-stone-600 dark:text-stone-300">
           {data.zones.toLocaleString('en-SG')} zones · imported {data.importedAt ? new Date(data.importedAt).toLocaleString('en-SG') : '–'}

@@ -4,7 +4,8 @@ import { fetchNearby, fetchRoutes, transport } from '../api.js'
 import { directionsUrl, distanceText, savedAtText, spotTitle } from '../format.js'
 import { ROUTED, awayFromStops, bestSpot, loadNeeds, loadShelteredChoice, saveNearby, savedNearby, spotKey, subtitle, toSpots, withRoutes } from '../spots.js'
 import { useI18n } from '../i18n/index.jsx'
-import { COLOURS } from '../colours.js'
+import Icon from './Icon.jsx'
+import SpotBadge from './SpotBadge.jsx'
 
 // Walking times can change which spot is nearest. Wait this long for them, then
 // settle: the card must not change under someone's thumb.
@@ -58,10 +59,12 @@ export default function NearestSpot({ from, inOrchardZone }) {
     }
   }, [from, inOrchardZone])
 
+  // Pulled up over the coloured answer above it.
   if (state.status === 'loading') {
     return (
-      <div className="mt-3 flex h-36 items-center justify-center rounded-2xl bg-white shadow-sm dark:bg-stone-900" role="status">
-        <p className="text-sm text-stone-500 dark:text-stone-400">{t('nearest.loading')}</p>
+      <div className="card relative -mt-8 flex h-44 flex-col items-center justify-center gap-3" role="status">
+        <span className="h-7 w-7 animate-spin rounded-full border-4 border-go-tint border-t-go dark:border-go-deep dark:border-t-go-dark" aria-hidden="true" />
+        <p className="muted text-sm font-semibold">{t('nearest.loading')}</p>
       </div>
     )
   }
@@ -70,41 +73,37 @@ export default function NearestSpot({ from, inOrchardZone }) {
   if (!spot) {
     // Nothing to suggest, or it couldn't be loaded: Nearby explains and can search elsewhere.
     return (
-      <Link
-        to="/map"
-        className="mt-3 block w-full rounded-xl bg-go py-4 text-center text-lg font-semibold text-white active:opacity-80 dark:bg-go-dark dark:text-stone-950"
-      >
-        {t('check.findSpot')}
-      </Link>
+      <div className="card relative -mt-8 p-4">
+        <Link to="/map" className="btn-main">
+          <Icon name="map" />
+          {t('check.findSpot')}
+        </Link>
+      </div>
     )
   }
 
   return (
-    <section className="mt-3 rounded-2xl bg-white p-4 shadow-sm dark:bg-stone-900" aria-label={t('nearest.title')}>
-      <div className="flex items-center justify-between gap-3 text-sm">
-        <h2 className="font-semibold text-stone-500 dark:text-stone-400">{t('nearest.title')}</h2>
-        <Link to="/map" className="shrink-0 py-1 font-medium text-go dark:text-go-dark">
+    <section className="card relative -mt-8 p-4 motion-safe:animate-rise" aria-label={t('nearest.title')}>
+      <div className="flex items-center justify-between gap-3 px-1">
+        <h2 className="font-extrabold">{t('nearest.title')}</h2>
+        <Link to="/map" className="link shrink-0 py-1 text-sm">
           {t('nearest.all')}
         </Link>
       </div>
-      <Link to="/spot" state={{ spot, from }} className="mt-1 flex items-start gap-3 active:opacity-70">
-        <span className="mt-1.5 h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: COLOURS[spot.kind] }} aria-hidden="true" />
+      <Link to="/spot" state={{ spot, from }} className="mt-2 flex items-center gap-3 rounded-2xl bg-stone-100 p-3 active:opacity-70 dark:bg-stone-800">
+        <SpotBadge kind={spot.kind} />
         <span className="min-w-0 flex-1">
-          <span className="block font-semibold">{spotTitle(spot, t)}</span>
-          <span className="line-clamp-2 text-sm text-stone-500 dark:text-stone-400">{subtitle(spot, t)}</span>
+          <span className="block font-bold leading-snug">{spotTitle(spot, t)}</span>
+          <span className="muted line-clamp-2 text-sm leading-snug">{subtitle(spot, t)}</span>
         </span>
-        <span className="shrink-0 text-right text-sm">
-          <span className="block font-semibold">{t(spot.routed ? 'near.walkMin' : 'common.approxMin', { n: spot.walkMin })}</span>
-          <span className="block text-stone-500 dark:text-stone-400">{distanceText(spot.routeM ?? spot.distanceM)}</span>
+        <span className="shrink-0 text-right">
+          <span className="block font-extrabold">{t(spot.routed ? 'common.min' : 'common.approxMin', { n: spot.walkMin })}</span>
+          <span className="muted block text-sm">{distanceText(spot.routeM ?? spot.distanceM)}</span>
         </span>
       </Link>
-      {offlineAt && <p className="mt-2 text-xs text-stone-500 dark:text-stone-400">{t('near.offline', { when: savedAtText(offlineAt, lang) })}</p>}
-      <a
-        href={directionsUrl(spot)}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="mt-3 block w-full rounded-xl bg-go py-3.5 text-center text-lg font-semibold text-white active:opacity-80 dark:bg-go-dark dark:text-stone-950"
-      >
+      {offlineAt && <p className="muted mt-2 px-1 text-xs">{t('near.offline', { when: savedAtText(offlineAt, lang) })}</p>}
+      <a href={directionsUrl(spot)} target="_blank" rel="noopener noreferrer" className="btn-main mt-3">
+        <Icon name="directions" />
         {t('detail.directions')}
       </a>
     </section>

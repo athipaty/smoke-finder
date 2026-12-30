@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { alertsEnabled, alertsSupported, disableAlerts, enableAlerts, needsHomeScreen } from '../alerts.js'
 import { alertPoints, useFavourites } from '../favourites.jsx'
+import Icon from './Icon.jsx'
 import { useI18n } from '../i18n/index.jsx'
 import { save } from '../storage.js'
 
@@ -39,10 +40,13 @@ export default function AlertsCard() {
   }
 
   return (
-    <div className="mt-2 rounded-2xl bg-white px-4 py-3 text-sm shadow-sm dark:bg-stone-900">
+    <div className="mt-2 rounded-2xl bg-stone-100 px-4 py-3 text-sm dark:bg-stone-800">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-medium">🔔 {t('alerts.title')}</p>
+          <p className="flex items-center gap-2 font-extrabold">
+            <Icon name="bell" className="h-4 w-4 text-go dark:text-go-dark" />
+            {t('alerts.title')}
+          </p>
           <p className="text-stone-500 dark:text-stone-400">{on ? t('alerts.on', { n: list.length }) : t('alerts.body')}</p>
         </div>
         {supported && !homeScreen && (
@@ -50,8 +54,8 @@ export default function AlertsCard() {
             type="button"
             disabled={state.busy}
             onClick={on ? turnOff : turnOn}
-            className={`shrink-0 rounded-full px-3 py-1.5 font-medium disabled:opacity-50 ${
-              on ? 'bg-stone-100 dark:bg-stone-800' : 'bg-go text-white dark:bg-go-dark dark:text-stone-950'
+            className={`shrink-0 rounded-full px-4 py-2 font-bold disabled:opacity-50 ${
+              on ? 'bg-white dark:bg-stone-900' : 'bg-go text-white dark:bg-go-dark dark:text-stone-950'
             }`}
           >
             {state.busy ? t('alerts.working') : on ? t('alerts.turnOff') : t('alerts.turnOn')}

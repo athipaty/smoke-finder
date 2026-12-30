@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react'
 import { RULES_BY_ID } from '../../../src/rules.js'
 import { load, save } from '../storage.js'
+import Icon from '../components/Icon.jsx'
 import en from './en.js'
 import zh from './zh.js'
 import ms from './ms.js'
@@ -63,12 +64,13 @@ export const useI18n = () => useContext(I18nContext)
 export function LanguagePicker({ className = '' }) {
   const { lang, setLang, t } = useI18n()
   return (
-    <label className={`inline-flex items-center gap-2 text-sm ${className}`}>
-      <span className="text-stone-500 dark:text-stone-400">{t('common.language')}</span>
+    <label className={`relative inline-flex items-center ${className}`}>
+      <span className="sr-only">{t('common.language')}</span>
+      <Icon name="globe" className="pointer-events-none absolute left-3 h-4 w-4" />
       <select
         value={lang}
         onChange={(e) => setLang(e.target.value)}
-        className="rounded-lg border border-stone-300 bg-white px-2 py-1 dark:border-stone-700 dark:bg-stone-900"
+        className="h-10 appearance-none rounded-full bg-white pl-9 pr-8 text-sm font-bold text-stone-700 shadow-card dark:bg-stone-800 dark:text-stone-200"
       >
         {LANGUAGES.map((l) => (
           <option key={l.id} value={l.id}>
@@ -76,6 +78,7 @@ export function LanguagePicker({ className = '' }) {
           </option>
         ))}
       </select>
+      <Icon name="down" className="pointer-events-none absolute right-3 h-3.5 w-3.5" />
     </label>
   )
 }

@@ -6,7 +6,8 @@ import { keepAreaAround, offlineCheck } from '../offline.js'
 import { load, KEYS } from '../storage.js'
 import { useI18n } from '../i18n/index.jsx'
 import { sinceText } from '../format.js'
-import VerdictCard from '../components/VerdictCard.jsx'
+import { VerdictDetails, VerdictHero } from '../components/VerdictCard.jsx'
+import Icon from '../components/Icon.jsx'
 import ChangiCard from '../components/ChangiCard.jsx'
 import NearestSpot from '../components/NearestSpot.jsx'
 import InstallCard from '../components/InstallCard.jsx'
@@ -59,124 +60,118 @@ export default function Check() {
   const error = geo.error ? t(`geo.${geo.error}`) : state.error
   const terminal = result && geo.coords ? terminalFor({ ...geo.coords, reasons: result.reasons }) : null
 
-  return (
-    <main className="flex flex-1 flex-col px-4 pt-[calc(1.5rem+env(safe-area-inset-top))]">
-      <h1 className="text-2xl font-bold">{t('check.title')}</h1>
-      <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">{t('check.subtitle')}</p>
+  if (!result) {
+    return (
+      <main className="screen">
+        <h1 className="title mt-2 text-center">{t('check.title')}</h1>
+        <p className="muted mt-1 text-center font-semibold">{t('check.subtitle')}</p>
 
-      <div className="mt-6">
-        {result?.offline && (
-          <p className="mb-3 rounded-xl bg-amber-100 px-4 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100" role="status">
-            {t('check.offlineAnswer', { when: sinceText(result.offline.savedAt, t) })}
-          </p>
-        )}
-        {result && <VerdictCard result={result} />}
-        {result && result.verdict !== 'green' && <NearestSpot key={geo.at} from={geo.coords} inOrchardZone={result.reasons.some((r) => r.rule === 'orchard_nsz' && r.distanceM === 0)} />}
-        {result && (
-          <Link
-            to="/report"
-            state={{ kind: 'wrong_answer', result, coords: geo.coords }}
-            className="mt-2 block text-right text-xs text-stone-500 underline dark:text-stone-400"
-          >
-            {t('check.wrongAnswer')}
-          </Link>
-        )}
-        {terminal && <ChangiCard key={terminal} terminal={terminal} />}
-        {result && parkWithDsas(result) && (
-          <p className="mt-3 flex gap-2 rounded-2xl bg-green-50 px-4 py-3 text-sm text-green-900 dark:bg-green-950/60 dark:text-green-100">
-            <span aria-hidden="true">🌳</span>
-            {t('park.hasDsas', { park: parkWithDsas(result) })}
-          </p>
-        )}
-
-        {busy && result && (
-          <div className="rounded-2xl bg-white p-6 text-center shadow-sm dark:bg-stone-900" role="status">
-            <div className="mx-auto h-8 w-8 animate-spin rounded-full border-4 border-stone-300 border-t-go dark:border-stone-700 dark:border-t-go-dark" />
-            <p className="mt-3 font-medium">{geo.status === 'locating' ? t('common.locating') : t('check.checking')}</p>
-            {slow && <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">{t('check.slow')}</p>}
-          </div>
-        )}
-
-        {!busy && error && result && (
-          <p className="rounded-2xl bg-white p-5 text-stop shadow-sm dark:bg-stone-900 dark:text-stop-dark" role="alert">
-            {error}
-          </p>
-        )}
-      </div>
-
-      {/* Before the first answer: one big button in the middle of the screen. */}
-      {!result && (
-        <div className="flex flex-1 flex-col items-center justify-center py-6 text-center">
+        {/* Before the first answer: one big button in the middle of the screen. */}
+        <div className="flex flex-1 flex-col items-center justify-center py-8 text-center short:py-6">
+          <div className="relative">
+            {/* Soft rings; still when the phone asks for less motion. */}
+            <span className="absolute -inset-4 rounded-full bg-go/10 dark:bg-go-dark/10" aria-hidden="true" />
+            <span className="absolute inset-0 rounded-full bg-go/30 motion-safe:animate-ripple dark:bg-go-dark/30" aria-hidden="true" />
           <button
             type="button"
             onClick={locate}
             disabled={busy}
-            className="relative flex h-52 w-52 flex-col items-center justify-center rounded-full bg-go text-white shadow-xl shadow-go/30 active:scale-95 disabled:opacity-90 dark:bg-go-dark dark:text-stone-950 dark:shadow-none"
+            className="relative flex h-56 w-56 flex-col items-center justify-center rounded-full bg-go px-8 short:h-44 short:w-44 short:px-5 text-white shadow-float transition active:scale-95 dark:bg-go-dark dark:text-stone-950"
           >
-            {/* Soft rings; still when the phone asks for less motion. */}
-            <span className="absolute inset-0 rounded-full ring-8 ring-go/15 dark:ring-go-dark/20" aria-hidden="true" />
-            <span className="absolute -inset-5 rounded-full ring-1 ring-go/20 motion-safe:animate-pulse dark:ring-go-dark/25" aria-hidden="true" />
             {busy ? (
-              <span className="h-10 w-10 animate-spin rounded-full border-4 border-white/40 border-t-white dark:border-stone-950/30 dark:border-t-stone-950" aria-hidden="true" />
+              <span className="h-14 w-14 animate-spin rounded-full border-[5px] border-white/30 border-t-white dark:border-stone-950/20 dark:border-t-stone-950" aria-hidden="true" />
             ) : (
-              <svg viewBox="0 0 24 24" className="h-12 w-12" aria-hidden="true">
-                <path d="M12 21s7-6.3 7-12a7 7 0 10-14 0c0 5.7 7 12 7 12z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-                <path d="M9 9.5l2 2 4-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+              <Icon name="pinCheck" className="h-16 w-16 short:h-11 short:w-11" />
             )}
-            <span className="mt-3 max-w-[10rem] text-lg font-semibold leading-tight">
+            <span className="mt-3 text-xl font-extrabold leading-tight short:mt-2 short:text-lg">
               {busy ? (geo.status === 'locating' ? t('common.locating') : t('check.checking')) : t('check.mine')}
             </span>
           </button>
-          <div className="mt-8 max-w-xs" role={busy ? 'status' : undefined}>
+          </div>
+          <div className="mt-10 max-w-xs short:mt-7" role={busy ? 'status' : undefined}>
             {busy && slow ? (
-              <p className="text-sm text-stone-500 dark:text-stone-400">{t('check.slow')}</p>
+              <p className="muted font-semibold">{t('check.slow')}</p>
             ) : error && !busy ? (
-              <p className="rounded-2xl bg-white p-4 text-sm text-stop shadow-sm dark:bg-stone-900 dark:text-stop-dark" role="alert">
+              <p className="rounded-2xl bg-stop-tint px-4 py-3 text-sm font-semibold text-stop dark:bg-stop-deep dark:text-stop-dark" role="alert">
                 {error}
               </p>
             ) : (
-              <p className="text-sm text-stone-500 dark:text-stone-400">{t('check.intro')}</p>
+              <p className="muted font-semibold">{t('check.tap')}</p>
             )}
           </div>
-          <div className="mt-8 grid w-full grid-cols-2 gap-2 text-sm font-medium">
-            <Link to="/map" className="flex items-center justify-center gap-2 rounded-xl bg-white px-3 py-3 shadow-sm active:opacity-80 dark:bg-stone-900">
-              <span aria-hidden="true">🧭</span>
-              {t('near.title')}
-            </Link>
-            <Link to="/rules" className="flex items-center justify-center gap-2 rounded-xl bg-white px-3 py-3 shadow-sm active:opacity-80 dark:bg-stone-900">
-              <span aria-hidden="true">📋</span>
-              {t('rules.title')}
-            </Link>
-          </div>
         </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          {[
+            { to: '/map', icon: 'map', label: 'near.title', tint: 'bg-go-tint text-go dark:bg-go-deep dark:text-go-dark' },
+            { to: '/buses', icon: 'bus', label: 'bus.title', tint: 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300' },
+          ].map((tile) => (
+            <Link key={tile.to} to={tile.to} className="card flex flex-col gap-3 p-4 font-bold leading-tight short:flex-row short:items-center short:p-3 short:text-sm transition active:scale-[.98]">
+              <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${tile.tint}`}>
+                <Icon name={tile.icon} className="h-6 w-6" />
+              </span>
+              {t(tile.label)}
+            </Link>
+          ))}
+        </div>
+      </main>
+    )
+  }
+
+  const green = result.verdict === 'green'
+  return (
+    <main className="flex flex-1 flex-col px-4 pb-6">
+      <VerdictHero result={result} />
+
+      {!green && (
+        <NearestSpot key={geo.at} from={geo.coords} inOrchardZone={result.reasons.some((r) => r.rule === 'orchard_nsz' && r.distanceM === 0)} />
+      )}
+      {green && !result.designatedArea && (
+        <Link to="/add" className="card relative -mt-8 flex items-center gap-3 p-4 font-bold active:opacity-80">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300">
+            <Icon name="plus" className="h-6 w-6" />
+          </span>
+          <span className="flex-1">{t('check.addHere')}</span>
+          <Icon name="next" className="h-5 w-5 text-stone-400" />
+        </Link>
       )}
 
-      <div className={`mt-auto space-y-3 pb-4 pt-6 ${result ? '' : 'hidden'}`}>
-        {result?.verdict === 'green' && !result.designatedArea && (
-          <Link to="/add" className="block text-center text-sm font-medium text-[#7c3aed] underline">
-            {t('check.addHere')}
-          </Link>
-        )}
-        <button
-          type="button"
-          onClick={locate}
-          disabled={busy}
-          className={`w-full rounded-xl py-4 text-lg font-semibold active:opacity-80 disabled:opacity-50 ${
-            result && result.verdict !== 'green'
-              ? 'bg-stone-200 text-stone-900 dark:bg-stone-800 dark:text-stone-100'
-              : 'bg-go text-white dark:bg-go-dark dark:text-stone-950'
-          }`}
-        >
-          {result ? t('check.again') : t('check.mine')}
-        </button>
-      </div>
-      {/* Offered once the app has been useful, below the main buttons. */}
-      {result && (
-        <div className="-mt-1 pb-4">
-          <InstallCard />
-        </div>
+      {result.offline && (
+        <p className="mt-3 rounded-2xl bg-maybe-tint px-4 py-3 text-sm font-semibold text-maybe dark:bg-maybe-deep dark:text-maybe-dark" role="status">
+          {t('check.offlineAnswer', { when: sinceText(result.offline.savedAt, t) })}
+        </p>
       )}
+      {error && !busy && (
+        <p className="mt-3 rounded-2xl bg-stop-tint px-4 py-3 text-sm font-semibold text-stop dark:bg-stop-deep dark:text-stop-dark" role="alert">
+          {error}
+        </p>
+      )}
+      {terminal && <ChangiCard key={terminal} terminal={terminal} />}
+      {parkWithDsas(result) && (
+        <p className="mt-3 flex gap-3 rounded-2xl bg-go-tint px-4 py-3 text-sm font-semibold text-go dark:bg-go-deep dark:text-go-dark">
+          <span aria-hidden="true">🌳</span>
+          {t('park.hasDsas', { park: parkWithDsas(result) })}
+        </p>
+      )}
+
+      <VerdictDetails result={result}>
+        <Link
+          to="/report"
+          state={{ kind: 'wrong_answer', result, coords: geo.coords }}
+          className="muted mt-3 flex items-center gap-2 border-t border-stone-100 pt-3 text-sm font-bold dark:border-stone-800"
+        >
+          <Icon name="flag" className="h-4 w-4" />
+          {t('check.wrongAnswer')}
+        </Link>
+      </VerdictDetails>
+
+      <button type="button" onClick={locate} disabled={busy} className={`mt-3 w-full ${green ? 'btn-main' : 'btn-soft'}`}>
+        <Icon name="refresh" className={`h-5 w-5 ${busy ? 'animate-spin' : ''}`} />
+        {busy ? t('common.locating') : t('check.again')}
+      </button>
+
+      {/* Offered once the app has been useful, below the main buttons. */}
+      <InstallCard />
     </main>
   )
 }

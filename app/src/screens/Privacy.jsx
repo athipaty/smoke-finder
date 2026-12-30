@@ -120,19 +120,19 @@ export function Privacy({ onBack }) {
   const note = t('privacy.englishOnly')
 
   return (
-    <main className="px-4 pb-8 pt-[calc(1.5rem+env(safe-area-inset-top))]">
-      <button type="button" onClick={onBack} className="text-sm font-medium text-stone-500 dark:text-stone-400">
+    <main className="screen block">
+      <button type="button" onClick={onBack} className="link py-2 pr-4">
         {t('common.back')}
       </button>
-      <h1 className="mt-2 text-2xl font-bold">{t('privacy.title')}</h1>
+      <h1 className="title mt-1">{t('privacy.title')}</h1>
       {note && <p className="mt-2 rounded-xl bg-stone-200 px-3 py-2 text-sm dark:bg-stone-800">{note}</p>}
       <p className="mt-2 text-sm text-stone-500 dark:text-stone-400">Last updated {UPDATED}</p>
 
-      <section className="mt-5 rounded-2xl bg-stone-900 p-4 text-white dark:bg-stone-800" lang="en">
+      <section className="mt-5 rounded-3xl bg-go-tint p-5 dark:bg-go-deep" lang="en">
         <h2 className="font-semibold">In short</h2>
         <ul className="mt-3 space-y-2.5">
           {SUMMARY.map(([icon, text]) => (
-            <li key={text} className="flex gap-3 text-sm leading-relaxed text-stone-100">
+            <li key={text} className="flex gap-3 text-sm font-semibold leading-relaxed">
               <span aria-hidden="true">{icon}</span>
               {text}
             </li>
@@ -141,7 +141,7 @@ export function Privacy({ onBack }) {
       </section>
 
       {SECTIONS.map((s) => (
-        <section key={s.title} className="mt-3 rounded-2xl bg-white p-4 shadow-sm dark:bg-stone-900" lang="en">
+        <section key={s.title} className="mt-3 card p-5" lang="en">
           <h2 className="flex items-center gap-2 font-semibold">
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-stone-100 text-base dark:bg-stone-800" aria-hidden="true">
               {s.icon}

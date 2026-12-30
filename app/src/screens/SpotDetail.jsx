@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { CircleMarker, Polyline } from 'react-leaflet'
+import { Polyline } from 'react-leaflet'
+import Icon from '../components/Icon.jsx'
 import { addSpotPhoto, checkins, fetchDsas, fetchRoute, fetchSpot, voteFeature, voteSpot } from '../api.js'
 import { checkinKey, directionsUrl, distanceText, hoursText, metresBetween, sinceText, spotTitle, walkMinutes } from '../format.js'
 import { useGeo } from '../geo.jsx'
 import { useI18n } from '../i18n/index.jsx'
-import SgMap from '../components/SgMap.jsx'
+import SgMap, { PinMarker, YouMarker } from '../components/SgMap.jsx'
 import { COLOURS } from '../colours.js'
 import { useFavourites } from '../favourites.jsx'
 
@@ -70,8 +71,8 @@ function CommunityActions({ spot, onChange }) {
   }
 
   return (
-    <div className="mt-4 rounded-2xl bg-white p-4 shadow-sm dark:bg-stone-900">
-      <p className="text-sm font-semibold">{t('vote.question')}</p>
+    <div className="card mt-3 p-4">
+      <p className="font-extrabold">{t('vote.question')}</p>
       <div className="mt-2 grid grid-cols-3 gap-2">
         {VOTES.map((v) => {
           const chosen = spot.myVote === v.type
@@ -82,8 +83,8 @@ function CommunityActions({ spot, onChange }) {
               disabled={busy !== null}
               aria-pressed={chosen}
               onClick={() => vote(v.type, v.done)}
-              className={`rounded-xl px-2 py-3 text-sm font-medium active:opacity-80 disabled:opacity-60 ${
-                chosen ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900' : 'bg-stone-100 dark:bg-stone-800'
+              className={`rounded-2xl px-2 py-3 text-sm font-bold leading-tight active:opacity-80 disabled:opacity-60 ${
+                chosen ? 'bg-go text-white dark:bg-go-dark dark:text-stone-950' : 'bg-stone-100 dark:bg-stone-800'
               }`}
             >
               {busy === v.type ? '…' : t(v.label)}
@@ -139,14 +140,14 @@ function FixDetails({ spot, onChange }) {
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="mt-3 text-sm text-stone-500 underline dark:text-stone-400">
+      <button type="button" onClick={() => setOpen(true)} className="muted mt-3 self-start py-1 text-sm font-bold underline">
         {t('fix.button')}
       </button>
     )
   }
   return (
-    <div className="mt-4 rounded-2xl bg-white p-3 shadow-sm dark:bg-stone-900">
-      <p className="text-sm font-semibold">{t('fix.title')}</p>
+    <div className="card mt-3 p-4">
+      <p className="font-extrabold">{t('fix.title')}</p>
       <ul className="mt-2 space-y-2">
         {FIX_FEATURES.map((f) => {
           const mine = spot.myFeatures?.[f.key]
@@ -162,8 +163,8 @@ function FixDetails({ spot, onChange }) {
                     disabled={busy !== null}
                     aria-pressed={current === value}
                     onClick={() => answer(f.key, value)}
-                    className={`rounded-lg px-3 py-1.5 font-medium disabled:opacity-60 ${
-                      current === value ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900' : 'bg-stone-100 dark:bg-stone-800'
+                    className={`rounded-full px-4 py-2 font-bold disabled:opacity-60 ${
+                      current === value ? 'bg-go text-white dark:bg-go-dark dark:text-stone-950' : 'bg-stone-100 dark:bg-stone-800'
                     }`}
                   >
                     {value ? t('fix.yes') : t('fix.no')}
@@ -199,7 +200,8 @@ function AddPhoto({ spot, onChange }) {
   }
   return (
     <div className="mt-4 flex flex-wrap items-center gap-3">
-      <label className={`cursor-pointer rounded-xl bg-white px-4 py-2 text-sm font-medium shadow-sm dark:bg-stone-900 ${state.busy ? 'opacity-60' : ''}`}>
+      <label className={`btn-soft cursor-pointer py-2.5 text-sm ${state.busy ? 'opacity-60' : ''}`}>
+        <Icon name="camera" />
         {state.busy ? t('photo.adding') : t('add.photo')}
         <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={state.busy} onChange={(e) => pick(e.target.files?.[0])} />
       </label>
@@ -245,8 +247,8 @@ function BusyNow({ spotKey, onCheckIn }) {
   }
 
   return (
-    <div className="mt-4 rounded-2xl bg-white p-4 shadow-sm dark:bg-stone-900">
-      <p className="text-sm font-semibold">{t('busy.title')}</p>
+    <div className="card mt-3 p-4">
+      <p className="font-extrabold">{t('busy.title')}</p>
       <p className="mt-1 text-sm text-stone-600 dark:text-stone-300">
         {status.busyNow > 0 ? t('busy.count', { n: status.busyNow }) : t('busy.none')}
       </p>
@@ -255,8 +257,8 @@ function BusyNow({ spotKey, onCheckIn }) {
         disabled={busy}
         aria-pressed={status.here}
         onClick={() => act(!status.here)}
-        className={`mt-2 w-full rounded-xl px-3 py-3 text-sm font-medium active:opacity-80 disabled:opacity-60 ${
-          status.here ? 'bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900' : 'bg-stone-100 dark:bg-stone-800'
+        className={`mt-3 w-full rounded-2xl px-3 py-3 font-bold active:opacity-80 disabled:opacity-60 ${
+          status.here ? 'bg-stone-100 dark:bg-stone-800' : 'bg-go-tint text-go dark:bg-go-deep dark:text-go-dark'
         }`}
       >
         {busy ? '…' : status.here ? t('busy.leave') : t('busy.checkIn')}
@@ -333,7 +335,7 @@ export default function SpotDetail() {
           {link.status === 'loading' ? t('detail.loading') : t('detail.notFound')}
         </p>
         {link.status === 'missing' && (
-          <Link to="/map" className="mx-auto mt-4 rounded-xl bg-go px-5 py-3 font-semibold text-white dark:bg-go-dark dark:text-stone-950">
+          <Link to="/map" className="btn-main mx-auto mt-4">
             {t('detail.seeNearby')}
           </Link>
         )}
@@ -364,90 +366,84 @@ export default function SpotDetail() {
 
   return (
     <main className="flex flex-1 flex-col">
-      <div className="relative">
-        <SgMap
-          center={spot}
-          fit={[spot, ...(from ? [from] : []), ...(route?.path ?? []).map(([lat, lng]) => ({ lat, lng }))]}
-          zoomControl={false}
-          className="h-56 w-full"
-        >
+      <div className="relative isolate" style={{ '--map-covered': '28px' }}>
+        <SgMap center={spot} fit={[spot, ...(from ? [from] : []), ...(route?.path ?? []).map(([lat, lng]) => ({ lat, lng }))]} cover={{ top: 40, bottom: 28 }} className="h-[38dvh] w-full">
           {route?.path?.length > 1 && (
-            <Polyline positions={route.path} pathOptions={{ color: COLOURS.you, weight: 4, opacity: 0.8, dashArray: '2 8', lineCap: 'round' }} />
+            <Polyline positions={route.path} pathOptions={{ color: COLOURS.you, weight: 5, opacity: 0.85, dashArray: '1 9', lineCap: 'round' }} />
           )}
-          {from && <CircleMarker center={[from.lat, from.lng]} radius={7} pathOptions={{ color: '#fff', weight: 3, fillColor: COLOURS.you, fillOpacity: 1 }} />}
-          <CircleMarker center={[spot.lat, spot.lng]} radius={11} pathOptions={{ color: '#fff', weight: 2, fillColor: colour, fillOpacity: 1 }} />
+          {from && <YouMarker position={[from.lat, from.lng]} />}
+          <PinMarker position={[spot.lat, spot.lng]} colour={colour} label={title} selected />
         </SgMap>
-        <button
-          type="button"
-          onClick={goBack}
-          className="absolute left-3 top-[calc(0.75rem+env(safe-area-inset-top))] z-[400] rounded-full bg-white/95 px-4 py-2 text-sm font-semibold shadow dark:bg-stone-900/95"
-        >
-          {t('common.back')}
-        </button>
-        <button
-          type="button"
-          onClick={share}
-          className="absolute right-3 top-[calc(0.75rem+env(safe-area-inset-top))] z-[400] rounded-full bg-white/95 px-4 py-2 text-sm font-semibold shadow dark:bg-stone-900/95"
-        >
-          {copied ? t('detail.copied') : t('detail.share')}
-        </button>
-      </div>
-
-      <section className="flex flex-1 flex-col px-4 pt-4">
-        <span className="self-start rounded-full px-3 py-1 text-xs font-semibold text-white" style={{ backgroundColor: colour }}>
-          {t(`kind.${kindKey(spot)}.badge`)}
-        </span>
-        <div className="mt-2 flex items-start justify-between gap-3">
-          <h1 className="text-2xl font-bold">{title}</h1>
+        <div className="absolute inset-x-3 top-[calc(0.75rem+env(safe-area-inset-top))] z-[400] flex gap-2">
+          <button type="button" onClick={goBack} aria-label={t('common.back').replace('‹', '').trim()} className="btn-round mr-auto">
+            <Icon name="back" className="h-6 w-6" strokeWidth={2.5} />
+          </button>
+          {copied && (
+            <span className="flex h-11 items-center rounded-full bg-white px-4 text-sm font-bold shadow-float dark:bg-stone-900" role="status">
+              {t('detail.copied')}
+            </span>
+          )}
+          <button type="button" onClick={share} aria-label={t('detail.share')} className="btn-round">
+            <Icon name="share" />
+          </button>
           <button
             type="button"
             onClick={() => favourites.toggle(spot)}
             aria-pressed={favourites.isSaved(spot)}
-            className="mt-1 shrink-0 rounded-full bg-white px-3 py-1.5 text-sm font-medium shadow-sm dark:bg-stone-900"
+            aria-label={t('detail.save').replace('☆', '').trim()}
+            className="btn-round"
           >
-            {favourites.isSaved(spot) ? t('detail.saved') : t('detail.save')}
+            <Icon name="star" filled={favourites.isSaved(spot)} className={`h-5 w-5 ${favourites.isSaved(spot) ? 'text-maybe dark:text-maybe-dark' : ''}`} />
           </button>
         </div>
+      </div>
+
+      <section className="relative -mt-7 flex flex-1 flex-col rounded-t-[1.75rem] bg-stone-100 px-4 pt-5 dark:bg-stone-950">
+        <span className="self-start rounded-full px-3 py-1 text-xs font-extrabold text-white" style={{ backgroundColor: colour }}>
+          {t(`kind.${kindKey(spot)}.badge`)}
+        </span>
+        <h1 className="title mt-2">{title}</h1>
         {removed && (
           <p className="mt-2 rounded-xl bg-amber-100 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100" role="status">
             {t('detail.removed')}
           </p>
         )}
-        {spot.kind === 'dsa' && spot.description && <p className="text-stone-600 dark:text-stone-300">{spot.description}</p>}
-        {/* The facts at a glance: walk, what's there, hours. */}
-        <ul className="mt-3 flex flex-wrap gap-2 text-sm">
-          {(route || distanceM != null) && (
-            <li className="flex items-center gap-1.5 rounded-full bg-go px-3 py-1.5 font-semibold text-white dark:bg-go-dark dark:text-stone-950">
-              <span aria-hidden="true">🚶</span>
-              {route ? t('detail.walkRoute', { n: route.minutes, d: distanceText(route.metres) }) : t('detail.walk', { n: walkMin, d: distanceText(distanceM) })}
-            </li>
-          )}
-          {spot.kind === 'community' &&
-            [
-              ['sheltered', '☂️', 'feature.sheltered'],
-              ['hasAshtray', '🗑️', 'feature.ashtray'],
-              ['hasSeating', '🪑', 'feature.seats'],
+        {spot.kind === 'dsa' && spot.description && <p className="muted mt-1 font-semibold">{spot.description}</p>}
+        {(route || distanceM != null) && (
+          <p className="mt-2 flex items-center gap-2 text-lg font-extrabold text-go dark:text-go-dark">
+            <Icon name="walk" className="h-6 w-6" />
+            {route ? t('detail.walkRoute', { n: route.minutes, d: distanceText(route.metres) }) : t('detail.walk', { n: walkMin, d: distanceText(distanceM) })}
+          </p>
+        )}
+        {/* The facts at a glance: what's there and when. */}
+        {spot.kind === 'community' && (
+          <ul className="mt-3 flex flex-wrap gap-2 empty:hidden">
+            {[
+              ['sheltered', 'umbrella', 'add.f.sheltered'],
+              ['hasAshtray', 'bin', 'add.f.ashtray'],
+              ['hasSeating', 'seat', 'add.f.seats'],
             ]
               .filter(([key]) => spot[key])
               .map(([key, icon, label]) => (
-                <li key={key} className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 font-medium shadow-sm first-letter:uppercase dark:bg-stone-900">
-                  <span aria-hidden="true">{icon}</span>
-                  <span className="first-letter:uppercase">{t(label)}</span>
+                <li key={key} className="chip bg-white shadow-card dark:bg-stone-900">
+                  <Icon name={icon} className="h-4 w-4 text-go dark:text-go-dark" />
+                  {t(label)}
                 </li>
               ))}
-          {spot.kind === 'community' && spot.hours && (
-            <li className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 font-medium shadow-sm dark:bg-stone-900">
-              <span aria-hidden="true">🕒</span>
-              {hoursText(spot, t)}
-            </li>
-          )}
-        </ul>
+            {spot.hours && (
+              <li className="chip bg-white shadow-card dark:bg-stone-900">
+                <Icon name="clock" className="h-4 w-4 text-go dark:text-go-dark" />
+                {hoursText(spot, t)}
+              </li>
+            )}
+          </ul>
+        )}
         {spot.kind === 'community' && !removed && spot.lastConfirmedAt && (
-          <p className="mt-1 text-sm text-stone-500 dark:text-stone-400">{statusText(spot, t)}</p>
+          <p className="muted mt-3 text-sm font-semibold">{statusText(spot, t)}</p>
         )}
 
         {spot.photo && (
-          <img src={spot.photo} alt={t('detail.photoAlt', { name: title })} loading="lazy" className="mt-4 h-44 w-full rounded-2xl object-cover" />
+          <img src={spot.photo} alt={t('detail.photoAlt', { name: title })} loading="lazy" className="mt-4 h-52 w-full rounded-3xl object-cover" />
         )}
 
         {spot.approximate && (
@@ -476,12 +472,8 @@ export default function SpotDetail() {
 
         {/* Always in reach, just above the tab bar, however long the page is. */}
         <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 -mx-4 mt-auto bg-gradient-to-t from-stone-100 from-70% to-transparent px-4 pb-3 pt-6 dark:from-stone-950">
-          <a
-            href={directionsUrl(spot)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="block w-full rounded-xl bg-go py-4 text-center text-lg font-semibold text-white active:opacity-80 dark:bg-go-dark dark:text-stone-950"
-          >
+          <a href={directionsUrl(spot)} target="_blank" rel="noopener noreferrer" className="btn-main text-lg">
+            <Icon name="directions" />
             {t('detail.directions')}
           </a>
         </div>

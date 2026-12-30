@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchNearby, transport } from '../api.js'
-import { distanceText, metresBetween, spotTitle, walkMinutes } from '../format.js'
+import { distanceText, metresBetween, spotTitle } from '../format.js'
 import { useGeo } from '../geo.jsx'
+import Icon from '../components/Icon.jsx'
 import { useI18n } from '../i18n/index.jsx'
+import SpotBadge from '../components/SpotBadge.jsx'
 import { awayFromStops, bestSpot, loadNeeds, loadShelteredChoice, toSpots } from '../spots.js'
 import { load, save, KEYS } from '../storage.js'
 
@@ -65,10 +67,25 @@ function useArrivals(codes) {
   return { byStop, failed, nowMs: Date.now() + offsetMs }
 }
 
-const LOAD_STYLE = {
-  SEA: 'text-go dark:text-go-dark',
-  SDA: 'text-maybe dark:text-maybe-dark',
-  LSD: 'text-stop dark:text-stop-dark',
+// How full: one to three filled bars, a colour and a word.
+const LOADS = {
+  SEA: { bars: 1, colour: 'text-go dark:text-go-dark' },
+  SDA: { bars: 2, colour: 'text-maybe dark:text-maybe-dark' },
+  LSD: { bars: 3, colour: 'text-stop dark:text-stop-dark' },
+}
+function Load({ load }) {
+  const { t } = useI18n()
+  const { bars, colour } = LOADS[load]
+  return (
+    <span className={`flex items-center gap-1.5 text-sm font-bold ${colour}`}>
+      <span className="flex items-end gap-0.5" aria-hidden="true">
+        {[1, 2, 3].map((n) => (
+          <span key={n} className={`w-1 rounded-full bg-current ${n > bars ? 'opacity-25' : ''}`} style={{ height: 4 + n * 3 }} />
+        ))}
+      </span>
+      {t(`bus.load.${load}`)}
+    </span>
+  )
 }
 
 function Services({ services, nowMs }) {
@@ -79,17 +96,17 @@ function Services({ services, nowMs }) {
     .map((s) => ({ ...s, buses: s.buses.filter((b) => new Date(b.at).getTime() > nowMs - GONE_MS) }))
     .filter((s) => s.buses.length)
 
-  if (!coming.length) return <p className="px-4 pb-3 text-sm text-stone-600 dark:text-stone-300">{t('bus.none')}</p>
+  if (!coming.length) return <p className="muted px-4 pb-4 text-sm font-semibold">{t('bus.none')}</p>
   return (
-    <ul className="divide-y divide-stone-100 border-t border-stone-100 dark:divide-stone-800 dark:border-stone-800">
+    <ul className="px-4">
       {coming.map(({ no, buses: [next, ...later] }) => (
-        <li key={no} className="flex items-center gap-3 px-4 py-2.5">
-          <span className="w-16 shrink-0 text-xl font-bold tabular-nums">{no}</span>
+        <li key={no} className="flex items-center gap-3 border-t border-stone-100 py-2.5 dark:border-stone-800">
+          <span className="flex h-11 w-[4.25rem] shrink-0 items-center justify-center rounded-2xl bg-go text-lg font-black tabular-nums text-white dark:bg-go-deep dark:text-go-dark">{no}</span>
           <span className="min-w-0 flex-1">
-            <span className="block font-semibold tabular-nums">{label(next)}</span>
-            {LOAD_STYLE[next.load] && <span className={`block text-xs font-medium ${LOAD_STYLE[next.load]}`}>{t(`bus.load.${next.load}`)}</span>}
+            {LOADS[next.load] && <Load load={next.load} />}
+            {later.length > 0 && <span className="muted block text-sm font-semibold tabular-nums">{later.map(label).join(' · ')}</span>}
           </span>
-          <span className="shrink-0 text-right text-sm tabular-nums text-stone-500 dark:text-stone-400">{later.map(label).join(' · ')}</span>
+          <span className={`shrink-0 text-right text-xl font-black tabular-nums ${minutes(next) < 2 ? 'text-go dark:text-go-dark' : ''}`}>{label(next)}</span>
         </li>
       ))}
     </ul>
@@ -125,17 +142,22 @@ function StopSpot({ stop }) {
   }, [stop.code]) // a stop never moves; the object is new on every render
 
   return (
-    <div className="border-t border-stone-100 px-4 py-3 text-sm dark:border-stone-800">
+    <div className="mx-3 mb-3 mt-1 rounded-2xl bg-stone-100 p-3 text-sm dark:bg-stone-800">
       {spot && (
-        <Link to="/spot" state={{ spot, from: { lat: stop.lat, lng: stop.lng } }} className="flex items-center gap-3 active:opacity-70">
+        <Link to="/spot" state={{ spot, from: { lat: stop.lat, lng: stop.lng } }} className="mb-2 flex items-center gap-3 active:opacity-70">
+          <SpotBadge kind={spot.kind} className="h-9 w-9" />
           <span className="min-w-0 flex-1">
-            <span className="block text-xs text-stone-500 dark:text-stone-400">{t('nearest.title')}</span>
-            <span className="block truncate font-medium text-go dark:text-go-dark">{spotTitle(spot, t)}</span>
+            <span className="muted block text-xs font-bold">{t('nearest.title')}</span>
+            <span className="block truncate font-extrabold">{spotTitle(spot, t)}</span>
           </span>
-          <span className="shrink-0 font-medium">🚶 {t('common.approxMin', { n: spot.walkMin })} ›</span>
+          <span className="flex shrink-0 items-center gap-1 font-extrabold">
+            <Icon name="walk" />
+            {t('common.approxMin', { n: spot.walkMin })}
+            <Icon name="next" className="h-4 w-4 text-stone-400" />
+          </span>
         </Link>
       )}
-      <p className={`text-xs text-stone-500 dark:text-stone-400 ${spot ? 'mt-2' : ''}`}>🚭 {t('bus.rule')}</p>
+      <p className="muted text-xs font-semibold">🚭 {t('bus.rule')}</p>
     </div>
   )
 }
@@ -143,27 +165,29 @@ function StopSpot({ stop }) {
 function StopCard({ stop, open, onToggle, saved, onSave, services, failed, nowMs }) {
   const { t } = useI18n()
   return (
-    <li className="overflow-hidden rounded-2xl bg-white shadow-sm dark:bg-stone-900">
+    <li className="card overflow-hidden">
       <div className="flex items-center">
-        <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 text-left active:opacity-70">
+        <button type="button" onClick={onToggle} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-3 py-3.5 pl-4 text-left active:opacity-70">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300">
+            <Icon name="bus" className="h-6 w-6" />
+          </span>
           <span className="min-w-0 flex-1">
-            <span className="block font-semibold">{stop.name}</span>
-            <span className="block truncate text-sm text-stone-500 dark:text-stone-400">
-              {stop.code} · {stop.road}
+            <span className="block font-extrabold leading-snug">{stop.name}</span>
+            <span className="muted block text-sm font-semibold leading-snug">
+              {stop.distanceM != null && `${distanceText(stop.distanceM)} · `}
+              {stop.road} · {stop.code}
             </span>
           </span>
-          {stop.distanceM != null && (
-            <span className="shrink-0 text-right text-sm">
-              <span className="block font-medium">{t('common.approxMin', { n: walkMinutes(stop.distanceM) })}</span>
-              <span className="block text-stone-500 dark:text-stone-400">{distanceText(stop.distanceM)}</span>
-            </span>
-          )}
-          <span className={`shrink-0 text-stone-400 ${open ? 'rotate-180' : ''}`} aria-hidden="true">
-            ⌄
-          </span>
+          <Icon name="down" className={`h-5 w-5 text-stone-400 transition-transform ${open ? 'rotate-180' : ''}`} />
         </button>
-        <button type="button" onClick={onSave} aria-pressed={saved} aria-label={t('bus.saveStop', { name: stop.name })} className="flex h-12 w-12 shrink-0 items-center justify-center text-xl text-maybe dark:text-maybe-dark">
-          {saved ? '★' : '☆'}
+        <button
+          type="button"
+          onClick={onSave}
+          aria-pressed={saved}
+          aria-label={t('bus.saveStop', { name: stop.name })}
+          className={`flex h-14 w-14 shrink-0 items-center justify-center ${saved ? 'text-maybe dark:text-maybe-dark' : 'text-stone-500 dark:text-stone-400'}`}
+        >
+          <Icon name="star" filled={saved} className="h-6 w-6" />
         </button>
       </div>
       {open && (
@@ -172,13 +196,13 @@ function StopCard({ stop, open, onToggle, saved, onSave, services, failed, nowMs
             <Services services={services} nowMs={nowMs} />
           ) : (
             !failed && (
-              <p className="px-4 pb-3 text-sm text-stone-500 dark:text-stone-400" role="status">
+              <p className="muted px-4 pb-4 text-sm font-semibold" role="status">
                 {t('bus.loading')}
               </p>
             )
           )}
           {failed && (
-            <p className="px-4 py-3 text-sm text-stop dark:text-stop-dark" role="status">
+            <p className="px-4 py-3 text-sm font-semibold text-stop dark:text-stop-dark" role="status">
               {t(`bus.${failed}`)}
             </p>
           )}
@@ -273,21 +297,21 @@ export default function Buses() {
       ))}
     </ul>
   )
-  const heading = 'mt-5 text-sm font-semibold uppercase tracking-wide text-stone-500 dark:text-stone-400'
+  const heading = 'section mt-5'
 
   return (
-    <main className="flex flex-1 flex-col px-4 pb-4 pt-[calc(1.5rem+env(safe-area-inset-top))]">
+    <main className="screen">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">{t('bus.title')}</h1>
+        <h1 className="title">{t('bus.title')}</h1>
         {geo.coords && (
-          <button type="button" onClick={locate} disabled={busy} className="shrink-0 py-2 text-sm font-medium text-go disabled:opacity-50 dark:text-go-dark">
-            {t('near.refresh')}
+          <button type="button" onClick={locate} disabled={busy} aria-label={t('near.refresh')} className="btn-round shadow-card">
+            <Icon name="refresh" className={`h-5 w-5 ${busy ? 'animate-spin' : ''}`} />
           </button>
         )}
       </div>
 
       {trains?.disrupted && (
-        <section className="mt-3 rounded-2xl bg-red-100 px-4 py-3 text-sm text-red-900 dark:bg-red-950 dark:text-red-100" role="status">
+        <section className="mt-3 rounded-3xl bg-stop-tint px-4 py-3 text-sm text-stop dark:bg-stop-deep dark:text-stop-dark" role="status">
           <p className="font-semibold">
             ⚠️ {t('bus.trains')}
             {trains.lines.length > 0 && `: ${trains.lines.join(', ')}`}
@@ -315,7 +339,7 @@ export default function Buses() {
       {!busy && !geo.coords && (
         <div className="mt-8 text-center">
           <p className="text-stone-600 dark:text-stone-300">{geo.error ? t(`geo.${geo.error}`) : t('bus.needLocation')}</p>
-          <button type="button" onClick={locate} className="mt-4 rounded-xl bg-go px-6 py-3 font-semibold text-white dark:bg-go-dark dark:text-stone-950">
+          <button type="button" onClick={locate} className="btn-main mx-auto mt-4">
             {t('common.useLocation')}
           </button>
         </div>
