@@ -1,11 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { searchStops } from '../busLogic.js'
 import { BusBoard, Screen, busUrl, usePins, useQuickPosition, useSavedStops, useStops } from '../components/busKit.jsx'
 import { StationRow, stationUrl } from '../components/railKit.jsx'
+import { PlaceRow } from '../components/PlacePicker.jsx'
 import Icon from '../components/Icon.jsx'
 import { useGeo } from '../geo.jsx'
 import { useI18n } from '../i18n/index.jsx'
+import { onlyOnce, suggest } from '../planLogic.js'
+import { recentPlaces, rememberPlace, usePlaces } from '../places.js'
+import { POPULAR } from '../popularPlaces.js'
 import { searchStations } from '../railLogic.js'
 import { loadNetwork } from '../railNetwork.js'
 
@@ -41,6 +45,15 @@ export default function Search() {
   const bus = /^(\d{1,3}[a-z]{0,2}|nr\d[a-z]?|ct\d{1,2})$/i.test(text) ? text.toUpperCase() : null
   const found = useMemo(() => (stops && text ? searchStops(stops, text, position) : []), [stops, text, position])
 
+  // Places to go to; a bus number or stop code is not one.
+  const word = /[a-z]/i.test(text) && !bus ? text : ''
+  const places = usePlaces(word)
+  const navigate = useNavigate()
+  const goals = useMemo(() => onlyOnce([...suggest(recentPlaces(), word, 2), ...suggest(POPULAR, word, 2), ...places.list]).slice(0, 4), [word, places.list])
+  const goTo = (place) => {
+    rememberPlace(place)
+    navigate('/plan', { state: { to: place } })
+  }
   const trains = useMemo(() => (text.length > 1 ? searchStations(stations, text, 3) : []), [stations, text])
 
   return (
@@ -102,7 +115,17 @@ export default function Search() {
           ))}
         </ul>
       )}
-      {text && stops && !found.length && !trains.length && !bus && <p className="muted mt-5 font-semibold">{t('bus.noResult')}</p>}
+      {goals.length > 0 && (
+        <>
+          <h2 className="section mt-5">{t('go.quick')}</h2>
+          <ul className="card mt-2 overflow-hidden">
+            {goals.map((p, i) => (
+              <PlaceRow key={`${p.name}/${i}`} icon="directions" name={p.name} detail={p.detail} typed={word} onClick={() => goTo(p)} />
+            ))}
+          </ul>
+        </>
+      )}
+      {text && stops && !found.length && !trains.length && !goals.length && !places.waiting && !bus && <p className="muted mt-5 font-semibold">{t('bus.noResult')}</p>}
       {found.length > 0 && <BusBoard id="search" key={text} sections={[{ stops: found }]} position={position} nameOf={nameOf} autoOpen={found.length === 1} saved={saved} pins={pins} />}
     </Screen>
   )

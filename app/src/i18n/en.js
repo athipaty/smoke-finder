@@ -324,7 +324,7 @@ export default {
   'bus.welcome': "Know when your bus is really coming",
   'bus.welcomeBody': "Live times at the stops around you. No ads, no account.",
   'bus.orSearch': "Search for a stop instead",
-  'bus.searchAll': "Bus number, stop, road or code",
+  'bus.searchAll': "Place, bus number, stop or station",
   'bus.searchHint': "Try “143”, “Orchard station” or the 5-digit code on the bus stop.",
   'bus.number': "Bus {no}",
   'bus.numberHint': "Route, first and last bus",
@@ -430,6 +430,8 @@ export default {
   'plan.busNone': "Bus {no} is not coming now",
   'plan.busTimes': "See times of bus {no}",
   'plan.note': "Trips from OneMap. The wait for the first bus is live when it is shown; the rest is from timetables and can change with traffic.",
+  'plan.recent': "Recent",
+  'plan.popular': "Popular places",
   'bus.source': "Bus and train data from LTA DataMall. ~ means a timetable time, not live. Times can change.",
 
   'check.why': "Why this answer?",

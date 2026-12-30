@@ -363,7 +363,7 @@ export default {
   'bus.welcome': "Ketahui bila bas anda benar-benar tiba",
   'bus.welcomeBody': "Masa langsung di perhentian sekitar anda. Tiada iklan, tiada akaun.",
   'bus.orSearch': "Cari perhentian",
-  'bus.searchAll': "Nombor bas, perhentian, jalan atau kod",
+  'bus.searchAll': "Tempat, nombor bas, perhentian",
   'bus.searchHint': "Cuba “143”, “Orchard station” atau kod 5 digit pada perhentian.",
   'bus.number': "Bas {no}",
   'bus.numberHint': "Laluan, bas pertama dan terakhir",
@@ -469,6 +469,8 @@ export default {
   'plan.busNone': "Bas {no} tiada sekarang",
   'plan.busTimes': "Lihat masa bas {no}",
   'plan.note': "Perjalanan daripada OneMap. Masa menunggu bas pertama adalah masa nyata apabila dipaparkan; yang lain daripada jadual dan boleh berubah.",
+  'plan.recent': "Terkini",
+  'plan.popular': "Tempat popular",
   'bus.source': "Data bas dan kereta api daripada LTA DataMall. ~ bermaksud masa mengikut jadual, bukan langsung. Masa boleh berubah.",
 
   'check.why': "Mengapa jawapan ini?",

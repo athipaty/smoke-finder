@@ -34,3 +34,18 @@ export function liveTrips(trips, byStop, nowMs) {
 export const samePlace = (a, b) => a?.name === b?.name && Math.abs(a.lat - b.lat) < 1e-4 && Math.abs(a.lng - b.lng) < 1e-4
 // Places used before, the last one first.
 export const remember = (places, place, max = 6) => [place, ...places.filter((p) => !samePlace(p, place))].slice(0, max)
+
+const letters = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+// Places with a word that starts with what was typed: at once, before the server answers.
+export function suggest(places, typed, max = 3) {
+  const q = letters(typed)
+  if (!q) return []
+  const at = (p) => ` ${letters(p.name)}`.indexOf(` ${q}`)
+  return places.filter((p) => at(p) >= 0).sort((a, b) => at(a) - at(b)).slice(0, max)
+}
+// One place, once: the same spot under nearly the same name comes from several lists.
+export function onlyOnce(places) {
+  const kept = []
+  for (const p of places) if (!kept.some((k) => letters(k.name) === letters(p.name) && Math.abs(k.lat - p.lat) < 0.003 && Math.abs(k.lng - p.lng) < 0.003)) kept.push(p)
+  return kept
+}

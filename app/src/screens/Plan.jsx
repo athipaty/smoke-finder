@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { transport } from '../api.js'
 import { useArrivals } from '../arrivals.js'
 import { msLeft } from '../busLogic.js'
@@ -10,9 +10,10 @@ import { Badge } from '../components/railKit.jsx'
 import { distanceText } from '../format.js'
 import { useGeo } from '../geo.jsx'
 import { useI18n } from '../i18n/index.jsx'
-import { changes, firstRide, liveTrips, remember, samePlace } from '../planLogic.js'
+import { changes, firstRide, liveTrips, samePlace } from '../planLogic.js'
+import { recentPlaces, rememberPlace } from '../places.js'
 import { lineOf } from '../railLogic.js'
-import { load, save, KEYS } from '../storage.js'
+import { load, KEYS } from '../storage.js'
 
 const NoMap = () => null // without signal the rest still works
 const TripMap = lazy(() => import('../components/TripMap.jsx').catch(() => ({ default: NoMap })))
@@ -21,14 +22,6 @@ const TripMap = lazy(() => import('../components/TripMap.jsx').catch(() => ({ de
 // nobody else's business.
 let last = { from: null, to: null, start: null, trips: null }
 
-const readPlaces = () => {
-  try {
-    const list = JSON.parse(load(KEYS.places) ?? '[]')
-    return Array.isArray(list) ? list.filter((p) => p?.name && p.lat && p.lng) : []
-  } catch {
-    return []
-  }
-}
 const minutes = (ms) => Math.max(1, Math.round(ms / 60_000))
 
 const BusNo = ({ no }) => <span className="inline-block shrink-0 rounded-md bg-go px-2 py-0.5 text-sm font-black leading-tight tabular-nums text-white dark:bg-go-deep dark:text-go-dark">{no}</span>
@@ -40,10 +33,13 @@ export default function Plan() {
   const { geo, locate } = useGeo()
   const { t, lang } = useI18n()
   const position = useQuickPosition(geo.coords)
+  // Chosen in the Search tab: go there from here.
+  const asked = useLocation().state?.to
+  if (asked && !samePlace(asked, last.to)) last = { from: null, to: asked, start: null, trips: null }
   const [from, setFrom] = useState(last.from) // null: where you are
   const [to, setTo] = useState(last.to)
   const [editing, setEditing] = useState(last.to ? null : 'to')
-  const [recent, setRecent] = useState(readPlaces)
+  const [recent, setRecent] = useState(recentPlaces)
   const [found, setFound] = useState({ trips: last.trips, start: last.start, error: null })
   const [open, setOpen] = useState(null) // all three short at first, to compare
   const [tries, setTries] = useState(0)
@@ -80,9 +76,7 @@ export default function Plan() {
 
   const pick = (place) => {
     if (place) {
-      const next = remember(recent, place)
-      setRecent(next)
-      save(KEYS.places, JSON.stringify(next))
+      setRecent(rememberPlace(place))
     }
     last = { ...last, trips: null }
     if (editing === 'from') setFrom(place)

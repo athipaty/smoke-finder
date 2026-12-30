@@ -363,7 +363,7 @@ export default {
   'bus.welcome': "准确知道公交何时到站",
   'bus.welcomeBody': "显示附近车站的实时到站时间。无广告，无需注册。",
   'bus.orSearch': "改为搜索车站",
-  'bus.searchAll': "公交号码、车站、路名或编号",
+  'bus.searchAll': "地点、巴士号、车站",
   'bus.searchHint': "例如“143”、“Orchard station”或站牌上的 5 位编号。",
   'bus.number': "{no} 路公交",
   'bus.numberHint': "路线、首末班车",
@@ -469,6 +469,8 @@ export default {
   'plan.busNone': "{no}路公交目前没有车",
   'plan.busTimes': "查看{no}路公交时间",
   'plan.note': "路线来自OneMap。显示时，首班巴士的等候时间是实时的；其余来自时刻表，会因交通而变化。",
+  'plan.recent': "最近",
+  'plan.popular': "热门地点",
   'bus.source': "公交和地铁数据来自 LTA DataMall。~ 表示时刻表时间，并非实时。时间可能变动。",
 
   'check.why': "为什么是这个结果？",

@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { changes, liveTrips, remember } from '../app/src/planLogic.js'
+import { changes, liveTrips, onlyOnce, remember, suggest } from '../app/src/planLogic.js'
+import { POPULAR } from '../app/src/popularPlaces.js'
 
 const MIN = 60_000
 const now = Date.parse('2026-12-30T08:00:00+08:00')
@@ -36,4 +37,14 @@ test('never arrives earlier as time passes, and shows three', () => {
 test('remembers places once, the last on top', () => {
   const [a, b] = [{ name: 'a', lat: 1.3, lng: 103.8 }, { name: 'b', lat: 1.4, lng: 103.9 }]
   assert.deepEqual(remember(remember(remember([], a), b), a).map((p) => p.name), ['a', 'b'])
+})
+
+test('suggestions while typing, each place once', () => {
+  const names = (q) => suggest(POPULAR, q).map((p) => p.name)
+  assert.deepEqual(names('viv'), ['VivoCity'])
+  assert.deepEqual(names('changi'), ['Changi Airport Terminal 3', 'Jewel Changi Airport'])
+  assert.deepEqual(names('ong'), [], 'only from the start of a word')
+  assert.equal(names('s').length, 3)
+  const twice = [{ name: 'VivoCity', lat: 1.26429, lng: 103.8223 }, { name: 'Vivocity', lat: 1.2643, lng: 103.8223 }]
+  assert.equal(onlyOnce(twice).length, 1)
 })
