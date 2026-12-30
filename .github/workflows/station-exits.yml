@@ -1,0 +1,38 @@
+# Station exits (scripts/build-exits.js) from LTA's list on data.gov.sg,
+# saved on the branch it runs on. Never on main by itself: what is on main is
+# live. Run it again when a new station opens: on a work branch, by hand or by
+# a push that changes the script.
+name: Station exits
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['scripts/build-exits.js', 'src/exits.js', '.github/workflows/station-exits.yml']
+
+concurrency:
+  group: station-exits
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  exits:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - run: node scripts/build-exits.js
+
+      - name: Save it on this branch
+        if: github.ref != 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/public/exits.json
+          git diff --cached --quiet || { git commit -qm "Station exits" && git pull -q --rebase && git push -q; }
