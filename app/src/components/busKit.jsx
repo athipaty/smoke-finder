@@ -43,6 +43,7 @@ export const plainStop = ({ code, name, road, lat, lng }) => ({ code, name, road
 
 export const usePins = () => useKept(KEYS.busPins, pinId, MAX_PINS)
 export const useSavedStops = () => useKept(KEYS.busStops, stopId, MAX_SAVED)
+export const goUrl = (code) => `/go?to=${code}`
 export const busUrl = (no, code) => `/bus?no=${encodeURIComponent(no)}${code ? `&stop=${code}` : ''}`
 
 // Every stop in Singapore: null while loading. `again`: a new value retries.
@@ -164,7 +165,7 @@ export function TrainAlert({ quiet = true }) {
 }
 
 // One bus number at one stop; opens its page. `place`: where it goes, or the stop.
-export function BusRow({ service, no, stop, place, nowMs, pinned, onPin, status }) {
+export function BusRow({ service, no, stop, place, nowMs, pinned, onPin, status, detail }) {
   const { t, lang } = useI18n()
   const [next, ...later] = service?.buses ?? []
   const doubt = next && doubtful(next, nowMs)
@@ -179,6 +180,7 @@ export function BusRow({ service, no, stop, place, nowMs, pinned, onPin, status 
             <span className="truncate font-bold">{place}</span>
             {next?.dd && <DoubleDecker />}
           </span>
+          {detail && <span className="block text-sm font-semibold leading-snug">{detail}</span>}
           {next ? (
             <>
               <span className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
@@ -274,6 +276,13 @@ export function StopCard({ stop, open, onToggle, saved, onSave, times, failed, n
       {open &&
         (times ? (
           <>
+            {/* Not for a stop you can walk to. */}
+            {(stop.distanceM == null || stop.distanceM > 300) && (
+              <Link to={goUrl(stop.code)} className="link flex items-center gap-2 border-t border-stone-100 px-4 py-3 text-sm dark:border-stone-800">
+                <Icon name="bus" className="h-5 w-5" />
+                {t('go.link')}
+              </Link>
+            )}
             {services.length > 0 ? (
               <ul className="border-t border-stone-100 dark:border-stone-800">
                 {services.map((s, i) => {

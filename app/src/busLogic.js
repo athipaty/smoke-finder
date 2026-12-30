@@ -34,6 +34,35 @@ export function searchStops(stops, query, point, limit = 12) {
     .slice(0, limit)
 }
 
+// ---- Which bus goes there ----
+const WALK_M_PER_MIN = 70
+const MIN_PER_STOP = 2 // riding, roughly: only used to compare ways, never shown
+export const walkMs = (metres) => (metres / WALK_M_PER_MIN) * 60_000
+
+// For each bus number the best place to get on and off, counting the walk at both
+// ends. `from`, `to`: stops with distanceM. -> [{ no, end, from, to, stops, cost }]
+export function bestRides(buses, from, to) {
+  const start = new Map(from.map((s) => [s.code, s]))
+  const goal = new Map(to.map((s) => [s.code, s]))
+  const best = new Map()
+  for (const { no, end, on, off } of buses) {
+    for (const [a, i] of on) {
+      for (const [b, j] of off) {
+        if (j <= i || !start.has(a) || !goal.has(b)) continue
+        const cost = (start.get(a).distanceM + goal.get(b).distanceM) / WALK_M_PER_MIN + (j - i) * MIN_PER_STOP
+        if (!best.has(no) || cost < best.get(no).cost) best.set(no, { no, end, from: start.get(a), to: goal.get(b), stops: j - i, cost })
+      }
+    }
+  }
+  return [...best.values()].sort((a, b) => a.cost - b.cost)
+}
+
+// Minutes until you'd be there, from the first bus you can still walk to; Infinity without one.
+export function arriveIn(ride, buses, nowMs) {
+  const bus = buses.find((b) => msLeft(b, nowMs) >= walkMs(ride.from.distanceM))
+  return bus ? msLeft(bus, nowMs) / 60_000 + ride.stops * MIN_PER_STOP + ride.to.distanceM / WALK_M_PER_MIN : Infinity
+}
+
 // ---- Times ----
 export const msLeft = (bus, nowMs) => new Date(bus.at).getTime() - nowMs
 

@@ -12,9 +12,11 @@ import Nearby from './screens/Nearby.jsx'
 
 // Loaded when first opened, so the first screen starts sooner.
 const loadBusPage = () => import('./screens/BusPage.jsx')
+const loadGo = () => import('./screens/Go.jsx')
 const loadMyBuses = () => import('./screens/MyBuses.jsx')
 const loadSearch = () => import('./screens/Search.jsx')
 const BusPage = lazy(loadBusPage)
+const Go = lazy(loadGo)
 const MyBuses = lazy(loadMyBuses)
 const Search = lazy(loadSearch)
 const StopsMap = lazy(() => import('./screens/StopsMap.jsx'))
@@ -38,7 +40,7 @@ const Onboarding = lazy(() => import('./screens/Onboarding.jsx'))
 // Each screen gets its own page title, so screen readers and the browser's
 // tab list say where you are.
 const TITLES = {
-  '/': 'bus.title', '/my': 'bus.mine', '/stops': 'tab.map', '/search': 'tab.search', '/settings': 'settings.title', '/report': 'report.title', '/privacy': 'privacy.title',
+  '/': 'bus.title', '/my': 'bus.mine', '/go': 'go.title', '/stops': 'tab.map', '/search': 'tab.search', '/settings': 'settings.title', '/report': 'report.title', '/privacy': 'privacy.title',
   '/check': 'check.title', '/map': 'near.title', '/add': 'add.title', '/rules': 'rules.title',
 }
 function PageTitle() {
@@ -89,6 +91,7 @@ function Screens() {
               <Route path="/stops" element={<StopsMap />} />
               <Route path="/search" element={<Search />} />
               <Route path="/bus" element={<BusPage />} />
+              <Route path="/go" element={<Go />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/report" element={<Report />} />
               <Route path="/privacy" element={<PrivacyRoute />} />
@@ -118,7 +121,7 @@ export default function App() {
   // Fetch the other bus screens once the first one is up, so they open
   // instantly and the service worker has them for use without signal.
   useEffect(() => {
-    const preload = () => Promise.all([loadBusPage(), loadMyBuses(), loadSearch()]).catch(() => {})
+    const preload = () => Promise.all([loadBusPage(), loadGo(), loadMyBuses(), loadSearch()]).catch(() => {})
     const idle = window.requestIdleCallback ?? ((fn) => setTimeout(fn, 2000))
     idle(preload)
   }, [])

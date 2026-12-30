@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { transport } from '../api.js'
 import { notReady } from '../arrivals.js'
 import { stopsNear } from '../busLogic.js'
-import { BusBoard, Screen, TrainAlert, usePins, useQuickPosition, useSavedStops, useStops } from '../components/busKit.jsx'
+import { BusBoard, Screen, TrainAlert, goUrl, usePins, useQuickPosition, useSavedStops, useStops } from '../components/busKit.jsx'
 import Icon from '../components/Icon.jsx'
 import { metresBetween } from '../format.js'
 import { useGeo } from '../geo.jsx'
@@ -80,6 +80,16 @@ export default function Nearby() {
       }
     >
       <TrainAlert />
+      {saved.items.length > 0 && (
+        <nav aria-label={t('go.quick')} className="-mx-4 mt-3 flex items-center gap-2 overflow-x-auto px-4 pb-1">
+          <span className="shrink-0 text-sm font-extrabold">{t('go.quick')}</span>
+          {saved.items.map((s) => (
+            <Link key={s.code} to={goUrl(s.code)} className="chip shrink-0 whitespace-nowrap bg-white dark:bg-stone-900">
+              {s.name}
+            </Link>
+          ))}
+        </nav>
+      )}
       <BusBoard id="near" buses={nearPins} sections={[{ title: t('bus.nearby'), stops: around }]} position={position} nameOf={nameOf} saved={saved} pins={pins} />
       {busy && (
         <p className="muted mt-5 font-semibold" role="status">

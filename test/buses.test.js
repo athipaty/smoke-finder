@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { clock, doubtful, nextPollMs, searchStops, serviceDay, serviceToday, stopsNear, toStops } from '../app/src/busLogic.js'
+import { arriveIn, bestRides, clock, doubtful, nextPollMs, searchStops, serviceDay, serviceToday, stopsNear, toStops } from '../app/src/busLogic.js'
 
 const stops = toStops([
   ['09023', 'Opp Orchard Stn/ION', 'Orchard Turn', 1.30323, 103.83254],
@@ -64,4 +64,29 @@ test('first and last bus of the day', () => {
   assert.equal(serviceToday(bus, sg('2027-01-03T12:00')), null)
   assert.match(clock('0015'), /^12:15/)
   assert.match(clock('2345'), /^11:45/)
+})
+
+test('the best ride counts the walk at both ends and never goes backwards', () => {
+  const at = (code, distanceM) => ({ code, distanceM })
+  const from = [at('A', 50), at('B', 450)]
+  const to = [at('X', 0), at('Y', 280)]
+  const rides = bestRides(
+    [
+      { no: '7', end: 'Z', on: [['A', 2], ['B', 3]], off: [['Y', 1], ['X', 8]] },
+      { no: '7', end: 'Q', on: [['B', 0]], off: [['X', 7]] },
+      { no: '14', end: 'Z', on: [['B', 9]], off: [['X', 4]] }, // passes it before you get on
+      { no: '65', end: 'Z', on: [['A', 0]], off: [['X', 3]] },
+    ],
+    from,
+    to,
+  )
+  assert.deepEqual(rides.map((r) => [r.no, r.from.code, r.to.code, r.stops, r.end]), [['65', 'A', 'X', 3, 'Z'], ['7', 'A', 'X', 6, 'Z']])
+})
+
+test('a bus that leaves before you can walk there does not count', () => {
+  const now = Date.parse('2026-12-30T10:00:00Z')
+  const bus = (min) => ({ at: new Date(now + min * 60_000).toISOString() })
+  const ride = { from: { distanceM: 350 }, to: { distanceM: 0 }, stops: 5 } // 5 min walk
+  assert.equal(arriveIn(ride, [bus(2), bus(9)], now), 19)
+  assert.equal(arriveIn(ride, [bus(2)], now), Infinity)
 })

@@ -29,7 +29,7 @@ personal details here.
 | | Live now | On the branch, NOT live |
 | --- | --- | --- |
 | App (this repo) | `85e4f24` new design | bus-only app |
-| Server (center-kitchen-backend) | `375dce5` bus-stop fix | shared bus times, routes, first/last bus, alerts |
+| Server (center-kitchen-backend) | `375dce5` bus-stop fix | shared bus times, routes, first/last bus, direct buses, alerts |
 
 Both on branch `claude/elegant-darwin-ccnxe1`. Live app: https://smoke-finder-eight.vercel.app
 
@@ -41,6 +41,8 @@ Both on branch `claude/elegant-darwin-ccnxe1`. Live app: https://smoke-finder-ei
 - **Search** `/search`: a bus number, or a stop by name, road or 5-digit code. Runs on the phone.
 - **Bus page** `/bus?no=143&stop=09023`: next buses, first and last bus, whole route, and
   "Tell me 3 / 5 / 10 min before" (one notification, works with the phone locked).
+- **Buses to** `/go?to=22222`: buses from near you straight to a stop, first to arrive on top. Opened from
+  a stop's card or the saved-stop buttons on Nearby. Without changing bus only.
 - **Settings** `/settings`: language, MRT/LRT status, report a problem, privacy, add to home screen.
 - Honest times: how old they are, "timetable only", "still far away, may come later", last bus warning.
 - Five languages (en, zh, ms, ta, th), light and dark. Chinese, Malay, Tamil and Thai were not
@@ -59,14 +61,15 @@ Both on branch `claude/elegant-darwin-ccnxe1`. Live app: https://smoke-finder-ei
 ## What is next
 
 1. Show the owner the screens and ask for one OK to go live.
-2. Ask about the **name**. "My Bus SG" is a placeholder; check that nobody else uses it. It is in
+2. Ask about the **name**. "My Bus SG" is a placeholder and too close to the existing app "My SGBus".
+   The owner wants to **add MRT later**, so avoid "Bus" in the name. It is in
    `app/src/appName.js`, `app/index.html`, `app/public/manifest.webmanifest`, `app/public/sw.js`,
    and the picture made by `dev-checks/icons.cjs`.
 3. Go live, **server first, then app** (below).
 4. Then check on a real Android phone: location, a real alert with the phone locked, and times
    against a real bus stop. Alerts were only tested with pretend buses and a pretend phone.
 
-Ideas not started: home and work shortcuts, "which bus gets me there", crowding by time of day.
+Later, when the owner says so: MRT. Other ideas: trips with a change of bus, crowding by time of day.
 
 ### Going live (only after the owner says yes)
 
@@ -85,14 +88,14 @@ Check after step 1: `POST /api/smoke/transport/route` with `{"no":"143"}` return
 
 - App, `app/src/`: `App.jsx` (addresses), `components/busKit.jsx` (rows, stop cards, pins),
   `busLogic.js` (rules, no screen code), `busStops.js`, `arrivals.js`, `busAlerts.js`,
-  `screens/{Nearby,MyBuses,StopsMap,Search,BusPage,Settings}.jsx`.
+  `screens/{Nearby,Go,MyBuses,StopsMap,Search,BusPage,Settings}.jsx`.
 - Server, `routes/smoke/`: `lta.js` (all LTA calls), `transport.js` (addresses), `busAlerts.js`
   (watches buses, sends alerts), `models/smoke/SmokeBusAlert.js`.
 
 ## Checks
 
 ```sh
-npm test                                   # 39 tests
+npm test                                   # 41 tests
 cd app && npm install && npx vite build && npx vite preview --port 4199 --strictPort
 node dev-checks/screens.cjs shots light en # pictures of each screen, made-up bus times (also: dark, zh ms ta th)
 node dev-checks/alert.cjs shots            # setting and cancelling an alert
