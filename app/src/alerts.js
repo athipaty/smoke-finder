@@ -19,7 +19,7 @@ function keyBytes(base64url) {
   return Uint8Array.from(atob(padded), (c) => c.charCodeAt(0))
 }
 
-async function subscription() {
+export async function subscription() {
   const reg = await navigator.serviceWorker.ready
   const existing = await reg.pushManager.getSubscription()
   if (existing) return existing

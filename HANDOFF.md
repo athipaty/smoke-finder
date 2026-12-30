@@ -1,0 +1,114 @@
+# Handoff notes (30 December 2026)
+
+For the owner, or a new Claude account, to carry on. This repository is public: never write keys or
+personal details here.
+
+**To continue, tell the new Claude:**
+> Read HANDOFF.md on branch claude/elegant-darwin-ccnxe1 in athipaty/smoke-finder and carry on from "What is next".
+
+## Setting up the new account
+
+1. Connect GitHub to the new Claude account, with access to `athipaty/smoke-finder` (this app) and
+   `athipaty/center-kitchen-backend` (its server).
+2. Start a session with both repositories.
+3. Keys need no moving. They are in Render (`LTA_ACCOUNT_KEY`, VAPID keys, MongoDB) and in GitHub
+   Actions secrets (`RENDER_DEPLOY_HOOK`). Never paste a key in a chat.
+4. For real map pictures in tests, allow the host `www.onemap.gov.sg` in the cloud environment.
+
+## What the owner asked for
+
+- Focus on **buses**; leave the smoking finder for now.
+- Think like a commuter in Singapore and fix what people complain about in other bus apps.
+- As fast as possible, with few LTA calls, also when many people use it at once.
+- Every tab is for buses; smoking icons hidden.
+- **Keep building, and put it live once, later.** The bus work has not been approved to go live.
+- The owner uses an Android phone and prefers short, plain English.
+
+## Where things stand
+
+| | Live now | On the branch, NOT live |
+| --- | --- | --- |
+| App (this repo) | `85e4f24` new design | bus-only app |
+| Server (center-kitchen-backend) | `375dce5` bus-stop fix | shared bus times, routes, first/last bus, alerts |
+
+Both on branch `claude/elegant-darwin-ccnxe1`. Live app: https://smoke-finder-eight.vercel.app
+
+### Built
+
+- **Nearby** `/`: stops within 500 m, nearest one open. Asks for location only after a tap.
+- **My buses** `/my`: pinned buses, saved stops, alerts that are on.
+- **Map** `/stops`: every bus stop; tap one for its times.
+- **Search** `/search`: a bus number, or a stop by name, road or 5-digit code. Runs on the phone.
+- **Bus page** `/bus?no=143&stop=09023`: next buses, first and last bus, whole route, and
+  "Tell me 3 / 5 / 10 min before" (one notification, works with the phone locked).
+- **Settings** `/settings`: language, MRT/LRT status, report a problem, privacy, add to home screen.
+- Honest times: how old they are, "timetable only", "still far away, may come later", last bus warning.
+- Five languages (en, zh, ms, ta, th), light and dark. Chinese, Malay, Tamil and Thai were not
+  checked by native speakers.
+- **Smoking part is hidden, not deleted.** `/check /map /spot /add /rules /admin` still open by
+  address and ask for age 21+. To bring it back, add its tabs in `app/src/components/TabBar.jsx`.
+
+### How it stays fast
+
+- Everyone looking at a stop shares one LTA answer for 20 seconds, with at most 40 LTA calls at once.
+- The stop list is saved on the phone; routes and stops are saved in MongoDB and refreshed daily.
+- If LTA fails, the last times stay for 3 minutes, marked with their age.
+- Local test: 20,000 requests over 200 stops made 199 LTA calls with no failures, about 4,000 a second.
+  Render's own speed was not measured.
+
+## What is next
+
+1. Show the owner the screens and ask for one OK to go live.
+2. Ask about the **name**. "My Bus SG" is a placeholder; check that nobody else uses it. It is in
+   `app/src/appName.js`, `app/index.html`, `app/public/manifest.webmanifest`, `app/public/sw.js`,
+   and the picture made by `dev-checks/icons.cjs`.
+3. Go live, **server first, then app** (below).
+4. Then check on a real Android phone: location, a real alert with the phone locked, and times
+   against a real bus stop. Alerts were only tested with pretend buses and a pretend phone.
+
+Ideas not started: home and work shortcuts, "which bus gets me there", crowding by time of day.
+
+### Going live (only after the owner says yes)
+
+```sh
+# 1. Server. This also restarts the Embervale game's server for a moment.
+cd center-kitchen-backend && git push origin HEAD:main
+gh api -X POST repos/athipaty/center-kitchen-backend/actions/workflows/render-deploy.yml/dispatches \
+  -f ref=main -f 'inputs[reason]=Bus routes and alerts'
+# 2. When the server answers with the new routes, the app. Vercel publishes main in about a minute.
+cd smoke-finder && git push origin HEAD:main
+```
+
+Check after step 1: `POST /api/smoke/transport/route` with `{"no":"143"}` returns the stops of bus 143.
+
+## Where the code is
+
+- App, `app/src/`: `App.jsx` (addresses), `components/busKit.jsx` (rows, stop cards, pins),
+  `busLogic.js` (rules, no screen code), `busStops.js`, `arrivals.js`, `busAlerts.js`,
+  `screens/{Nearby,MyBuses,StopsMap,Search,BusPage,Settings}.jsx`.
+- Server, `routes/smoke/`: `lta.js` (all LTA calls), `transport.js` (addresses), `busAlerts.js`
+  (watches buses, sends alerts), `models/smoke/SmokeBusAlert.js`.
+
+## Checks
+
+```sh
+npm test                                   # 39 tests
+cd app && npm install && npx vite build && npx vite preview --port 4199 --strictPort
+node dev-checks/screens.cjs shots light en # pictures of each screen, made-up bus times (also: dark, zh ms ta th)
+node dev-checks/alert.cjs shots            # setting and cancelling an alert
+sh dev-checks/server/setup.sh ../center-kitchen-backend
+cd dev-checks/server && node t2.cjs && node t3.cjs   # bus times; routes and alerts
+node srv.cjs & node load.cjs               # many users at once
+```
+
+Use build + preview, not the dev server, for pictures: it showed old files.
+
+## Good to know
+
+- Public holidays run on Sunday times. The list is in `app/src/busLogic.js`; 2028 must be added.
+  17 May, 20 May and 28 October 2027 were not confirmed from an official page.
+- New text needs all five language files, or a test fails.
+- `app/src/screens/Privacy.jsx` must match what the app really does.
+- LTA is reported to allow 10 million calls a day; its terms page could not be opened to confirm.
+  The server slows down by itself after 7 million.
+- iPhones only allow alerts after the app is added to the Home Screen.

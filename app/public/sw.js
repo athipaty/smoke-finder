@@ -89,11 +89,11 @@ self.addEventListener('push', (event) => {
     data = { body: event.data ? event.data.text() : '' }
   }
   event.waitUntil(
-    self.registration.showNotification(data.title || 'Smoke Finder SG', {
+    self.registration.showNotification(data.title || 'My Bus SG', {
       body: data.body || '',
       icon: '/icon-192.png',
       badge: '/icon-192.png',
-      tag: 'rule-change', // a newer alert replaces an unread older one
+      tag: data.tag || 'rule-change', // a newer alert replaces an unread older one
       data: { url: data.url || '/' },
     }),
   )

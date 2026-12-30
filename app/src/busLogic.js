@@ -49,3 +49,37 @@ export function nextPollMs(services, nowMs, failures = 0, random = Math.random()
 // A live time the bus can't make from where it is: over 80 km/h in a straight line.
 const MAX_M_PER_MIN = 1350
 export const doubtful = (bus, nowMs) => bus.live && bus.m > 1000 && bus.m / Math.max(1, msLeft(bus, nowMs) / 60_000) > MAX_M_PER_MIN
+
+// ---- First and last buses ----
+// Singapore's public holidays (buses run on Sunday times). Fixed dates every
+// year; the others are listed per year: add 2028's when MOM announces them.
+const FIXED_HOLIDAYS = ['01-01', '05-01', '08-09', '12-25']
+const HOLIDAYS = ['2027-02-06', '2027-02-07', '2027-02-08', '2027-03-10', '2027-03-26', '2027-05-16', '2027-05-17', '2027-05-20', '2027-10-28']
+
+const minutesOf = (t) => {
+  const m = Number(t.slice(0, 2)) * 60 + Number(t.slice(2))
+  return m < 240 ? m + 1440 : m // 00:15 belongs to the evening before
+}
+
+// Which timetable applies (0 weekdays, 1 Saturday, 2 Sunday and holidays) and
+// the minutes into that day. A service day runs from 4 am to 4 am.
+export function serviceDay(nowMs) {
+  const d = new Date(nowMs + 4 * 3_600_000) // Singapore time, 4 hours back
+  const date = d.toISOString().slice(0, 10)
+  const holiday = FIXED_HOLIDAYS.includes(date.slice(5)) || HOLIDAYS.includes(date)
+  return { index: holiday || d.getUTCDay() === 0 ? 2 : d.getUTCDay() === 6 ? 1 : 0, minutes: d.getUTCHours() * 60 + d.getUTCMinutes() + 240 }
+}
+
+// { first, last, minsToLast, ended, notStarted } today, or null when it doesn't run.
+export function serviceToday({ first, last }, nowMs) {
+  const { index, minutes } = serviceDay(nowMs)
+  const from = first?.[index]
+  const to = last?.[index]
+  if (!from || !to) return null
+  const minsToLast = minutesOf(to) - minutes
+  return { first: from, last: to, minsToLast, ended: minsToLast < 0, notStarted: minutes < minutesOf(from) }
+}
+
+// "2345" -> "11:45 pm"
+export const clock = (t, lang = 'en') =>
+  new Date(Date.UTC(2026, 0, 1, Number(t.slice(0, 2)) % 24, Number(t.slice(2)))).toLocaleTimeString(lang === 'th' ? 'th-TH' : `${lang}-SG`, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' })

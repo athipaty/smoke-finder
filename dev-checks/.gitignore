@@ -1,0 +1,5 @@
+shots/
+*.png
+server/copy/
+server/node_modules/
+server/package*.json

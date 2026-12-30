@@ -4,7 +4,7 @@ import { sendReport } from '../api.js'
 import Icon from '../components/Icon.jsx'
 import { useI18n } from '../i18n/index.jsx'
 
-const KINDS = ['wrong_answer', 'spot', 'app', 'other']
+const KINDS = ['app', 'other']
 const KIND_ICONS = { wrong_answer: 'pinCheck', spot: 'pin', app: 'phone', other: 'chat' }
 
 // "Report a problem". From the Check screen it arrives with the answer and
@@ -13,6 +13,8 @@ export default function Report() {
   const { state } = useLocation()
   const navigate = useNavigate()
   const { t, lang } = useI18n()
+  // The two about smoking spots only when coming from a smoking screen.
+  const kinds = state?.result || state?.kind === 'spot' ? ['wrong_answer', 'spot', ...KINDS] : KINDS
   const coords = state?.coords ?? null
   const result = state?.result ?? null
   const [kind, setKind] = useState(state?.kind ?? (result ? 'wrong_answer' : 'app'))
@@ -66,7 +68,7 @@ export default function Report() {
         <fieldset className="mt-4">
           <legend className="font-extrabold">{t('report.kind')}</legend>
           <div className="mt-2 grid grid-cols-2 gap-3">
-            {KINDS.map((k) => (
+            {kinds.map((k) => (
               <label
                 key={k}
                 className={`flex cursor-pointer flex-col gap-3 rounded-3xl p-4 text-sm font-bold leading-snug shadow-card transition active:scale-[.97] ${

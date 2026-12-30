@@ -7,32 +7,49 @@ import { load, save, KEYS } from './storage.js'
 import { ping } from './api.js'
 import TabBar from './components/TabBar.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
-import Onboarding from './screens/Onboarding.jsx'
-import Check from './screens/Check.jsx'
-import Rules from './screens/Rules.jsx'
-import PrivacyRoute from './screens/Privacy.jsx' // small, and the first screen needs it anyway
+import { APP_NAME } from './appName.js'
+import Nearby from './screens/Nearby.jsx'
 
-// Loaded when first opened, so the Check screen (what most people open the
-// app for) starts sooner. The map library alone is about a third of the code.
-const loadMapScreen = () => import('./screens/MapScreen.jsx')
-const loadSpotDetail = () => import('./screens/SpotDetail.jsx')
-const MapScreen = lazy(loadMapScreen)
-const SpotDetail = lazy(loadSpotDetail)
-const AddSpot = lazy(() => import('./screens/AddSpot.jsx'))
-const Buses = lazy(() => import('./screens/Buses.jsx'))
-const Admin = lazy(() => import('./screens/Admin.jsx'))
+// Loaded when first opened, so the first screen starts sooner.
+const loadBusPage = () => import('./screens/BusPage.jsx')
+const loadMyBuses = () => import('./screens/MyBuses.jsx')
+const loadSearch = () => import('./screens/Search.jsx')
+const BusPage = lazy(loadBusPage)
+const MyBuses = lazy(loadMyBuses)
+const Search = lazy(loadSearch)
+const StopsMap = lazy(() => import('./screens/StopsMap.jsx'))
+const Settings = lazy(() => import('./screens/Settings.jsx'))
 const Report = lazy(() => import('./screens/Report.jsx'))
+const PrivacyRoute = lazy(() => import('./screens/Privacy.jsx'))
+
+// The smoking part (Smoke Finder) is resting: no tab or button leads to it, but
+// its addresses still work, for old links and the guide pages. To bring it
+// back, add its tabs to TabBar.jsx. It's for adults, so it asks the age first.
+const SMOKING = {
+  '/check': lazy(() => import('./screens/Check.jsx')),
+  '/map': lazy(() => import('./screens/MapScreen.jsx')),
+  '/spot': lazy(() => import('./screens/SpotDetail.jsx')),
+  '/add': lazy(() => import('./screens/AddSpot.jsx')),
+  '/rules': lazy(() => import('./screens/Rules.jsx')),
+  '/admin': lazy(() => import('./screens/Admin.jsx')),
+}
+const Onboarding = lazy(() => import('./screens/Onboarding.jsx'))
 
 // Each screen gets its own page title, so screen readers and the browser's
-// tab list say where you are. The spot screen keeps the app name.
-const TITLES = { '/': 'check.title', '/map': 'near.title', '/buses': 'bus.title', '/add': 'add.title', '/rules': 'rules.title', '/report': 'report.title', '/privacy': 'privacy.title' }
+// tab list say where you are.
+const TITLES = {
+  '/': 'bus.title', '/my': 'bus.mine', '/stops': 'tab.map', '/search': 'tab.search', '/settings': 'settings.title', '/report': 'report.title', '/privacy': 'privacy.title',
+  '/check': 'check.title', '/map': 'near.title', '/add': 'add.title', '/rules': 'rules.title',
+}
 function PageTitle() {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const { t } = useI18n()
   useEffect(() => {
-    const key = TITLES[pathname]
-    document.title = key ? `${t(key)} · Smoke Finder SG` : 'Smoke Finder SG'
-  }, [pathname, t])
+    const no = pathname === '/bus' && new URLSearchParams(search).get('no')
+    const title = no ? t('bus.number', { no }) : TITLES[pathname] && t(TITLES[pathname])
+    document.title = title ? `${title} · ${APP_NAME}` : APP_NAME
+    window.scrollTo(0, 0)
+  }, [pathname, search, t])
   return null
 }
 
@@ -46,63 +63,76 @@ function ScreenBoundary({ children }) {
 // Today's date in Singapore, to ping at most once a day.
 const sgToday = () => new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10)
 
-export default function App() {
+function Screens() {
+  const { pathname } = useLocation()
   const [ageConfirmed, setAgeConfirmed] = useState(() => load(KEYS.ageConfirmed) === '1')
-
-  // Counts the app as used today (random device id only; see Rules > privacy).
-  useEffect(() => {
-    if (!ageConfirmed || load(KEYS.lastPing) === sgToday()) return
-    ping()
-      .then(() => save(KEYS.lastPing, sgToday()))
-      .catch(() => {}) // not important enough to retry
-  }, [ageConfirmed])
-
-  // Fetch Nearby and spot details once the first screen is up, so they open
-  // instantly and the service worker has them for use without signal.
-  useEffect(() => {
-    if (!ageConfirmed) return
-    const preload = () => Promise.all([loadMapScreen(), loadSpotDetail()]).catch(() => {})
-    const idle = window.requestIdleCallback ?? ((fn) => setTimeout(fn, 2000))
-    idle(preload)
-  }, [ageConfirmed])
-
-  return (
-    <I18nProvider>
-      {ageConfirmed ? (
-        <GeoProvider>
-          <FavouritesProvider>
-            <BrowserRouter>
-              <PageTitle />
-              <div className="mx-auto flex min-h-dvh max-w-lg flex-col pb-[calc(4rem+env(safe-area-inset-bottom))]">
-                <ScreenBoundary>
-                <Suspense fallback={null}>
-                  <Routes>
-                    <Route path="/" element={<Check />} />
-                    <Route path="/map" element={<MapScreen />} />
-                    <Route path="/buses" element={<Buses />} />
-                    <Route path="/spot" element={<SpotDetail />} />
-                    <Route path="/add" element={<AddSpot />} />
-                    <Route path="/admin" element={<Admin />} />
-                    <Route path="/report" element={<Report />} />
-                    <Route path="/rules" element={<Rules />} />
-                    <Route path="/privacy" element={<PrivacyRoute />} />
-                    <Route path="*" element={<Navigate to="/" replace />} />
-                  </Routes>
-                </Suspense>
-                </ScreenBoundary>
-              </div>
-              <TabBar />
-            </BrowserRouter>
-          </FavouritesProvider>
-        </GeoProvider>
-      ) : (
+  if (SMOKING[pathname] && !ageConfirmed) {
+    return (
+      <Suspense fallback={null}>
         <Onboarding
           onConfirm={() => {
             save(KEYS.ageConfirmed, '1')
             setAgeConfirmed(true)
           }}
         />
-      )}
+      </Suspense>
+    )
+  }
+  return (
+    <>
+      <div className="mx-auto flex min-h-dvh max-w-lg flex-col pb-[calc(4rem+env(safe-area-inset-bottom))]">
+        <ScreenBoundary>
+          <Suspense fallback={null}>
+            <Routes>
+              <Route path="/" element={<Nearby />} />
+              <Route path="/my" element={<MyBuses />} />
+              <Route path="/stops" element={<StopsMap />} />
+              <Route path="/search" element={<Search />} />
+              <Route path="/bus" element={<BusPage />} />
+              <Route path="/settings" element={<Settings />} />
+              <Route path="/report" element={<Report />} />
+              <Route path="/privacy" element={<PrivacyRoute />} />
+              {Object.entries(SMOKING).map(([path, Page]) => (
+                <Route key={path} path={path} element={<Page />} />
+              ))}
+              {/* Also /buses, where the bus screen used to be. */}
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
+        </ScreenBoundary>
+      </div>
+      <TabBar />
+    </>
+  )
+}
+
+export default function App() {
+  // Counts the app as used today (random device id only; see the privacy page).
+  useEffect(() => {
+    if (load(KEYS.lastPing) === sgToday()) return
+    ping()
+      .then(() => save(KEYS.lastPing, sgToday()))
+      .catch(() => {}) // not important enough to retry
+  }, [])
+
+  // Fetch the other bus screens once the first one is up, so they open
+  // instantly and the service worker has them for use without signal.
+  useEffect(() => {
+    const preload = () => Promise.all([loadBusPage(), loadMyBuses(), loadSearch()]).catch(() => {})
+    const idle = window.requestIdleCallback ?? ((fn) => setTimeout(fn, 2000))
+    idle(preload)
+  }, [])
+
+  return (
+    <I18nProvider>
+      <GeoProvider>
+        <FavouritesProvider>
+          <BrowserRouter>
+            <PageTitle />
+            <Screens />
+          </BrowserRouter>
+        </FavouritesProvider>
+      </GeoProvider>
     </I18nProvider>
   )
 }

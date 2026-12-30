@@ -26,6 +26,7 @@ export const KEYS = {
   lastNearby: 'sf.lastNearby', // last Nearby results, for use without signal
   busStops: 'sf.busStops', // saved bus stops
   busPins: 'sf.busPins', // pinned buses: one number at one stop
+  busAlerts: 'sf.busAlerts', // '1' once a bus alert was set
   offlineAreas: 'sf.offlineAreas', // map data around recent checks (offline.js)
 }
 

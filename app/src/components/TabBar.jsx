@@ -3,10 +3,10 @@ import { useI18n } from '../i18n/index.jsx'
 import Icon from './Icon.jsx'
 
 const TABS = [
-  { to: '/', label: 'tab.check', icon: 'pinCheck', end: true },
-  { to: '/map', label: 'tab.nearby', icon: 'map' },
-  { to: '/buses', label: 'tab.buses', icon: 'bus' },
-  { to: '/rules', label: 'tab.rules', icon: 'book' },
+  { to: '/', label: 'tab.nearby', icon: 'bus', end: true },
+  { to: '/my', label: 'bus.mine', icon: 'pushpin' },
+  { to: '/stops', label: 'tab.map', icon: 'map' },
+  { to: '/search', label: 'tab.search', icon: 'search' },
 ]
 
 export default function TabBar() {

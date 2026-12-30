@@ -4,24 +4,25 @@ import { useI18n } from '../i18n/index.jsx'
 // Privacy notice and terms of use. Kept in English (the version that applies);
 // other languages show a short note saying so. Every statement here must match
 // what the app and backend actually do: update this page when they change.
-const UPDATED = '22 December 2026'
+const UPDATED = '30 December 2026'
 
 const SECTIONS = [
   {
     title: 'What this app does',
     icon: '🧭',
     body: [
-      'Smoke Finder SG helps adults in Singapore follow the smoking rules set by the National Environment Agency (NEA): it tells you whether the place you are standing is a no-smoking place, and shows legal places nearby.',
+      'This app shows live bus times in Singapore, from the Land Transport Authority (LTA). Times are estimates and can be wrong: buses can be late, early or not come. We are not responsible for a missed bus.',
+      'It also has an older part, Smoke Finder SG. It helps adults in Singapore follow the smoking rules set by the National Environment Agency (NEA): it tells you whether the place you are standing is a no-smoking place, and shows legal places nearby.',
       'Answers are guidance only, worked out from open map data and NEA information. They can be wrong or out of date. Always follow signs on site and NEA rules. We are not responsible for fines or other consequences of relying on the app.',
-      'The app is for people aged 21 and over.',
+      'The Smoke Finder part is for people aged 21 and over.',
     ],
   },
   {
     title: 'Your location',
     icon: '📍',
     body: [
-      'When you check a spot, open Nearby or Buses, add a spot or ask for a walking route, the app sends your location to our server to look up the rules there. We do not keep it, except in the cases below.',
-      'If you add a spot, its position is stored and shown to everyone. If you send a problem report and tick "Include my location", that location is stored with the report. If you turn on rule-change alerts, the positions of your saved spots are stored until you turn alerts off.',
+      'When you check a spot, look for bus stops or smoking spots near you, add a spot or ask for a walking route, the app sends your location to our server to look up the rules there. We do not keep it, except in the cases below.',
+      'If you add a spot, its position is stored and shown to everyone. If you send a problem report and tick "Include my location", that location is stored with the report. If you turn on rule-change alerts, the positions of your saved spots are stored until you turn alerts off. If you ask to be told when a bus is close, we store the bus number, the bus stop and your browser\'s push address until the notification is sent or you cancel it, and never longer than about 2 hours.',
       'If you search for a place, the words you type are sent to our server and passed on to OneMap to find it. We do not keep them.',
       'Your location is sent inside the request, not in the web address, so it is not written to our hosting provider’s request logs. Those logs (kept for a short time by Render) contain technical details such as the time, the page asked for and the network (IP) address.',
     ],
@@ -95,17 +96,17 @@ const SECTIONS = [
     title: 'Questions and requests',
     icon: '✉️',
     body: [
-      'To ask about your data, or to ask us to remove a spot or photo you added, use "Report a problem" in the app (Rules tab). Because we do not know who you are, we may need the spot or report details to find it.',
+      'To ask about your data, or to ask us to remove a spot or photo you added, use "Report a problem" in the app (Settings). Because we do not know who you are, we may need the spot or report details to find it.',
     ],
   },
 ]
 
 // The short version, at the top. Each line must stay true to the sections below.
 const SUMMARY = [
-  ['📍', 'Your location is used to answer you and is not kept, unless you add a spot, choose to include it in a report, or turn on alerts for your saved spots.'],
+  ['📍', 'Your location is used to answer you and is not kept, unless you add a spot, choose to include it in a report, or turn on alerts. A bus alert keeps the bus stop until it is sent.'],
   ['🙈', 'No accounts, names or phone numbers. A random ID on your phone, stored only in scrambled form, counts votes once per phone.'],
   ['📱', 'Saved spots, settings and offline map data stay on your phone. Clearing the browser data for this site removes them.'],
-  ['✉️', 'Questions, or want something you added removed? Use "Report a problem" in the Rules tab.'],
+  ['✉️', 'Questions, or want something you added removed? Use "Report a problem" in Settings.'],
 ]
 
 // The /privacy route.

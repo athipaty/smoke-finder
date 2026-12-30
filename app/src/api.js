@@ -61,6 +61,10 @@ export const transport = {
   stops: ({ lat, lng }) => postJson('/transport/stops', { lat, lng }), // { stops, searchRadiusM }
   stopList: () => request('/transport/stop-list'), // [[code, name, road, lat, lng]], every stop
   arrivals: (codes) => postJson('/transport/arrivals', { stops: codes }), // { now, ages, arrivals: { code: [{ no, to, buses }] | null } }
+  route: (no) => postJson('/transport/route', { no }), // { no, directions: [[{ code, name, first, last }]] }
+  alerts: () => request('/transport/alerts', { device: true }), // { alerts: [{ stop, stopName, no, minutes, target }] }
+  alertOn: (body) => postJson('/transport/alerts', body, { device: true }),
+  alertOff: (stop, no) => postJson('/transport/alerts/off', { stop, no }, { device: true }),
   trains: () => request('/transport/trains'), // { disrupted, lines, messages }
 }
 

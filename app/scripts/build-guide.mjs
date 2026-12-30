@@ -218,11 +218,11 @@ h1{font-size:1.75rem;line-height:1.25;margin:.75rem 0 .25rem}h2{font-size:1.1rem
 </head>
 <body>
 <main>
-<p class="nav"><a href="/">Smoke Finder SG</a> › ${esc(T.guide)}: ${nav}</p>
+<p class="nav"><a href="/check">Smoke Finder SG</a> › ${esc(T.guide)}: ${nav}</p>
 <p class="nav">${esc(d['common.language'])}: ${langs}</p>
 <h1>${esc(T.titles[i])}</h1>
 ${body}
-<a class="cta" href="/">${esc(T.cta)}</a>
+<a class="cta" href="/check">${esc(T.cta)}</a>
 <p class="muted small">${esc(d.disclaimer)} ${esc(d.fine)}. ${esc(T.adults)} ${esc(T.source)}: <a href="${NEA_SOURCE}">NEA</a>. ${esc(fill(T.checked, { date: checkedOn }))} ${esc(d['rules.quit'])} <a href="https://www.healthhub.sg/programmes/iquit">${esc(d['onb.iquit'])}</a></p>
 </main>
 </body>

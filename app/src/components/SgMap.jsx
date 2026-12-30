@@ -100,6 +100,25 @@ const YOU = ['border-[3px] border-white bg-blue-600', 'border-4 border-blue-600 
 )
 export const YouMarker = ({ position, place = false }) => <Marker position={position} icon={YOU[place ? 1 : 0]} interactive={false} keyboard={false} zIndexOffset={2000} />
 
+// A bus stop: a round bus sign, big enough to tap.
+const STOP_ICONS = [30, 42].map((size) =>
+  L.divIcon({
+    className: '',
+    iconSize: [size, size],
+    html: `<span class="flex h-full w-full items-center justify-center rounded-xl border-2 border-white shadow-float ${size > 30 ? 'bg-go' : 'bg-sky-700'} text-white"><svg viewBox="0 0 24 24" width="62%" height="62%" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17V6.5A2.5 2.5 0 0 1 7.5 4h9A2.500 2.500 0 0 1 19 6.500V17zM5 11.500h14M7.500 17v2.500m9-2.500v2.500"/></svg></span>`,
+  }),
+)
+export const StopMarker = ({ position, label, selected = false, onClick }) => (
+  <Marker
+    position={position}
+    icon={STOP_ICONS[selected ? 1 : 0]}
+    title={label}
+    alt={label}
+    zIndexOffset={selected ? 1000 : 0}
+    eventHandlers={{ click: onClick, keypress: (e) => e.originalEvent.key === 'Enter' && onClick() }}
+  />
+)
+
 // `cover`: pixels at the top and bottom of the map hidden under other things.
 export default function SgMap({ center, fit = [], cover = NO_COVER, className = '', children }) {
   const dark = usePrefersDark()
