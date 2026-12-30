@@ -1,5 +1,6 @@
 // One icon set for the whole app: 24 px grid, rounded 2 px lines, text colour.
 const PATHS = {
+  pushpin: <path d="M9 3.500h6l-.8 6 3.300 3.500v1.500h-11V13l3.300-3.500zM12 14.500V21" />,
   pin: <><path d="M12 21.5s7-6.4 7-12a7 7 0 1 0-14 0c0 5.6 7 12 7 12z" /><circle cx="12" cy="9.5" r="2.5" /></>,
   pinCheck: <path d="M12 21.5s7-6.4 7-12a7 7 0 1 0-14 0c0 5.6 7 12 7 12zM9 9.7l2.1 2.1L15 7.9" />,
   map: <path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6zM9 4v14m6-12v14" />,

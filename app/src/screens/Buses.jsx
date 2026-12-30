@@ -1,70 +1,59 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { fetchNearby, transport } from '../api.js'
-import { distanceText, metresBetween, spotTitle } from '../format.js'
-import { useGeo } from '../geo.jsx'
+import { useEffect, useMemo, useState } from 'react'
+import { transport } from '../api.js'
+import { notReady, useArrivals } from '../arrivals.js'
+import { doubtful, msLeft, searchStops, stopsNear } from '../busLogic.js'
+import { loadStops } from '../busStops.js'
 import Icon from '../components/Icon.jsx'
+import { distanceText, metresBetween } from '../format.js'
+import { useGeo } from '../geo.jsx'
 import { useI18n } from '../i18n/index.jsx'
-import SpotBadge from '../components/SpotBadge.jsx'
-import { awayFromStops, bestSpot, loadNeeds, loadShelteredChoice, toSpots } from '../spots.js'
 import { load, save, KEYS } from '../storage.js'
 
-const POLL_MS = 30_000
-const TICK_MS = 10_000 // how often the minutes are recounted
-const MAX_OPEN = 5 // the server answers for up to 5 stops at once
-const MAX_SAVED = 10
+const MAX_OPEN = 5 // the server answers for up to 15 stops at once: these and the pins
+const MAX_PINS = 10
+const MAX_SAVED = 30
+const RADIUS_M = 500
 const SLOW_MS = 3000
 const GONE_MS = 30_000 // a bus stays listed this long after its time
+const OLD_S = 75 // from here on the age of the times is a warning
 
-// Not set up on the server, or a server from before this screen existed.
-const notReady = (err) => err.body?.code === 'not_configured' || err.status === 404
-
-function readSaved() {
+function readList(key) {
   try {
-    const list = JSON.parse(load(KEYS.busStops) ?? '[]')
+    const list = JSON.parse(load(key) ?? '[]')
     return Array.isArray(list) ? list : []
   } catch {
     return []
   }
 }
 
-// Live times for the open stops, asked for again every 30 s while the app is
-// on screen. A failed update keeps the last times, which count down and drop off.
-function useArrivals(codes) {
-  const [byStop, setByStop] = useState({}) // code -> services
-  const [failed, setFailed] = useState(null) // null | 'failed' | 'notReady'
-  const [offsetMs, setOffsetMs] = useState(0) // server clock minus phone clock
-  const [, tick] = useState(0)
-  const key = codes.join(',')
+// A list kept on the phone; `toggle` adds an item in front or takes it out.
+function useKept(key, idOf, max) {
+  const [items, setItems] = useState(() => readList(key))
+  const has = (item) => items.some((x) => idOf(x) === idOf(item))
+  const toggle = (item) => {
+    const next = has(item) ? items.filter((x) => idOf(x) !== idOf(item)) : [item, ...items].slice(0, max)
+    setItems(next)
+    save(key, JSON.stringify(next))
+  }
+  return { items, has, toggle }
+}
+const stopId = (s) => s.code
+const pinId = (p) => `${p.stop.code}/${p.no}`
+const plainStop = ({ code, name, road, lat, lng }) => ({ code, name, road, lat, lng })
 
+// A rough position straight away (a recent one, or from the network) while the
+// exact GPS fix is still on its way. Only for finding stops.
+function useQuickPosition(exact) {
+  const [quick, setQuick] = useState(null)
   useEffect(() => {
-    if (!key) return
-    let cancelled = false
-    const update = () => {
-      if (document.visibilityState === 'hidden') return
-      transport
-        .arrivals(key.split(','))
-        .then(({ now, arrivals }) => {
-          if (cancelled) return
-          setOffsetMs(new Date(now).getTime() - Date.now())
-          setByStop((prev) => ({ ...prev, ...Object.fromEntries(Object.entries(arrivals).filter(([, v]) => v)) }))
-          setFailed(Object.values(arrivals).some((v) => !v) ? 'failed' : null)
-        })
-        .catch((err) => !cancelled && setFailed(notReady(err) ? 'notReady' : 'failed'))
-    }
-    update()
-    const poll = setInterval(update, POLL_MS)
-    const ticker = setInterval(() => tick((n) => n + 1), TICK_MS)
-    document.addEventListener('visibilitychange', update)
-    return () => {
-      cancelled = true
-      clearInterval(poll)
-      clearInterval(ticker)
-      document.removeEventListener('visibilitychange', update)
-    }
-  }, [key])
-
-  return { byStop, failed, nowMs: Date.now() + offsetMs }
+    if (exact || !load(KEYS.locationAllowed)) return
+    navigator.geolocation?.getCurrentPosition(
+      (pos) => pos.coords.accuracy < 1000 && setQuick({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+      () => {}, // the exact fix reports what's wrong
+      { enableHighAccuracy: false, timeout: 5000, maximumAge: 120_000 },
+    )
+  }, [])
+  return exact ?? quick
 }
 
 // How full: one to three filled bars, a colour and a word.
@@ -88,82 +77,76 @@ function Load({ load }) {
   )
 }
 
-function Services({ services, nowMs }) {
+const coming = (services, nowMs) =>
+  (services ?? []).map((s) => ({ ...s, buses: s.buses.filter((b) => msLeft(b, nowMs) > -GONE_MS) })).filter((s) => s.buses.length)
+
+// One bus number at one stop. `place`: the line under it (where it goes, or the stop).
+function BusRow({ no, buses = [], place, nowMs, pinned, onPin, pinLabel, status }) {
   const { t } = useI18n()
-  const minutes = (bus) => Math.floor((new Date(bus.at).getTime() - nowMs) / 60_000)
+  const [next, ...later] = buses
+  const minutes = (bus) => Math.floor(msLeft(bus, nowMs) / 60_000)
   const label = (bus) => (minutes(bus) < 1 ? t('bus.now') : `${bus.live ? '' : '~'}${t('common.min', { n: minutes(bus) })}`)
-  const coming = services
-    .map((s) => ({ ...s, buses: s.buses.filter((b) => new Date(b.at).getTime() > nowMs - GONE_MS) }))
-    .filter((s) => s.buses.length)
-
-  if (!coming.length) return <p className="muted px-4 pb-4 text-sm font-semibold">{t('bus.none')}</p>
+  const doubt = next && doubtful(next, nowMs)
   return (
-    <ul className="px-4">
-      {coming.map(({ no, buses: [next, ...later] }) => (
-        <li key={no} className="flex items-center gap-3 border-t border-stone-100 py-2.5 dark:border-stone-800">
-          <span className="flex h-11 w-[4.25rem] shrink-0 items-center justify-center rounded-2xl bg-go text-lg font-black tabular-nums text-white dark:bg-go-deep dark:text-go-dark">{no}</span>
-          <span className="min-w-0 flex-1">
-            {LOADS[next.load] && <Load load={next.load} />}
-            {later.length > 0 && <span className="muted block text-sm font-semibold tabular-nums">{later.map(label).join(' · ')}</span>}
+    <li className="flex items-center gap-2.5 border-t border-stone-100 py-2 pl-3 first:border-t-0 dark:border-stone-800">
+      <span className="flex h-11 w-[3.75rem] shrink-0 items-center justify-center rounded-xl bg-go text-lg font-black tabular-nums text-white dark:bg-go-deep dark:text-go-dark">{no}</span>
+      <span className="min-w-0 flex-1">
+        {(place || next?.dd) && (
+          <span className="flex items-center gap-1.5 leading-snug">
+            <span className="truncate font-bold">{place}</span>
+            {next?.dd && <DoubleDecker />}
           </span>
-          <span className={`shrink-0 text-right text-xl font-black tabular-nums ${minutes(next) < 2 ? 'text-go dark:text-go-dark' : ''}`}>{label(next)}</span>
-        </li>
-      ))}
-    </ul>
-  )
-}
-
-// The nearest legal place to a stop, looked up once per stop while the app is open.
-const spotLookups = new Map() // stop code -> Promise<spot | null>
-function nearestSpotTo(stop) {
-  if (!spotLookups.has(stop.code)) {
-    const stopsAround = transport.stops(stop).then((r) => r.stops) // no stop list, no suggestion
-    const lookup = Promise.all([fetchNearby(stop), stopsAround]).then(([nearby, stops]) =>
-      bestSpot(awayFromStops(toSpots(nearby), stops), { shelteredOnly: loadShelteredChoice() ?? Boolean(nearby.weather?.raining), needs: loadNeeds() }),
-    )
-    lookup.catch(() => spotLookups.delete(stop.code)) // try again next time
-    spotLookups.set(stop.code, lookup)
-  }
-  return spotLookups.get(stop.code)
-}
-
-function StopSpot({ stop }) {
-  const { t } = useI18n()
-  const [spot, setSpot] = useState(null)
-  useEffect(() => {
-    let cancelled = false
-    nearestSpotTo(stop).then(
-      (s) => !cancelled && setSpot(s),
-      () => {}, // an extra: leave it out
-    )
-    return () => {
-      cancelled = true
-    }
-  }, [stop.code]) // a stop never moves; the object is new on every render
-
-  return (
-    <div className="mx-3 mb-3 mt-1 rounded-2xl bg-stone-100 p-3 text-sm dark:bg-stone-800">
-      {spot && (
-        <Link to="/spot" state={{ spot, from: { lat: stop.lat, lng: stop.lng } }} className="mb-2 flex items-center gap-3 active:opacity-70">
-          <SpotBadge kind={spot.kind} className="h-9 w-9" />
-          <span className="min-w-0 flex-1">
-            <span className="muted block text-xs font-bold">{t('nearest.title')}</span>
-            <span className="block truncate font-extrabold">{spotTitle(spot, t)}</span>
-          </span>
-          <span className="flex shrink-0 items-center gap-1 font-extrabold">
-            <Icon name="walk" />
-            {t('common.approxMin', { n: spot.walkMin })}
-            <Icon name="next" className="h-4 w-4 text-stone-400" />
-          </span>
-        </Link>
+        )}
+        {next ? (
+          <>
+            <span className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+              {LOADS[next.load] && <Load load={next.load} />}
+              {/* Where the bus really is: the best proof that it's coming. */}
+              {next.m != null && !doubt && (
+                <span role="img" aria-label={t('bus.away', { d: distanceText(next.m) })} title={t('bus.away', { d: distanceText(next.m) })} className="muted flex items-center gap-1 whitespace-nowrap text-sm font-semibold">
+                  <Icon name="pin" className="h-3.5 w-3.5" />
+                  {distanceText(next.m)}
+                </span>
+              )}
+            </span>
+            {(doubt || !next.live) && <span className="block text-sm font-semibold leading-snug text-maybe dark:text-maybe-dark">{t(doubt ? 'bus.doubt' : 'bus.timetable')}</span>}
+          </>
+        ) : (
+          <span className="muted block text-sm font-semibold">{status}</span>
+        )}
+      </span>
+      {next && (
+        <span className="shrink-0 text-right tabular-nums">
+          <span className={`block text-xl font-black leading-tight ${doubt || !next.live ? 'text-maybe dark:text-maybe-dark' : minutes(next) < 2 ? 'text-go dark:text-go-dark' : ''}`}>{label(next)}</span>
+          {later.length > 0 && <span className="muted block text-sm font-semibold">{later.map((b) => (minutes(b) < 1 ? label(b) : `${b.live ? '' : '~'}${minutes(b)}`)).join(', ')}</span>}
+        </span>
       )}
-      <p className="muted text-xs font-semibold">🚭 {t('bus.rule')}</p>
-    </div>
+      <button
+        type="button"
+        onClick={onPin}
+        aria-pressed={pinned}
+        aria-label={pinLabel}
+        className={`-ml-2 flex h-11 w-11 shrink-0 items-center justify-center ${pinned ? 'text-go dark:text-go-dark' : 'text-stone-500 dark:text-stone-400'}`}
+      >
+        <Icon name="pushpin" filled={pinned} />
+      </button>
+    </li>
   )
 }
 
-function StopCard({ stop, open, onToggle, saved, onSave, services, failed, nowMs }) {
+function DoubleDecker() {
   const { t } = useI18n()
+  return (
+    <svg viewBox="0 0 20 20" className="muted h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.700" strokeLinejoin="round" role="img" aria-label={t('bus.double')}>
+      <title>{t('bus.double')}</title>
+      <path d="M4 16.500V3.500h12v13zM4 10h12M4 6.800h12M6.500 16.500V18m7-1.500V18" />
+    </svg>
+  )
+}
+
+function StopCard({ stop, open, onToggle, saved, onSave, times, failed, nowMs, nameOf, pins, onPin }) {
+  const { t } = useI18n()
+  const services = coming(times?.services, nowMs)
   return (
     <li className="card overflow-hidden">
       <div className="flex items-center">
@@ -190,58 +173,104 @@ function StopCard({ stop, open, onToggle, saved, onSave, services, failed, nowMs
           <Icon name="star" filled={saved} className="h-6 w-6" />
         </button>
       </div>
-      {open && (
-        <>
-          {services ? (
-            <Services services={services} nowMs={nowMs} />
+      {open &&
+        (times ? (
+          services.length ? (
+            <ul className="border-t border-stone-100 dark:border-stone-800">
+              {services.map((s, i) => {
+                const pin = { no: s.no, stop: plainStop(stop) }
+                const to = nameOf(s.to)
+                return (
+                  <BusRow
+                    key={`${s.no}/${s.to}/${i}`}
+                    no={s.no}
+                    buses={s.buses}
+                    place={to && t('bus.to', { place: to })}
+                    nowMs={nowMs}
+                    pinned={pins.has(pin)}
+                    onPin={() => onPin(pin)}
+                    pinLabel={t('bus.pin', { no: s.no, name: stop.name })}
+                  />
+                )
+              })}
+            </ul>
           ) : (
-            !failed && (
-              <p className="muted px-4 pb-4 text-sm font-semibold" role="status">
-                {t('bus.loading')}
-              </p>
-            )
-          )}
-          {failed && (
-            <p className="px-4 py-3 text-sm font-semibold text-stop dark:text-stop-dark" role="status">
-              {t(`bus.${failed}`)}
-            </p>
-          )}
-          <StopSpot stop={stop} />
-        </>
-      )}
+            <p className="muted px-4 pb-4 text-sm font-semibold">{t('bus.none')}</p>
+          )
+        ) : failed ? (
+          <p className="px-4 pb-4 text-sm font-semibold text-stop dark:text-stop-dark">{t(`bus.${failed}`)}</p>
+        ) : (
+          <div className="px-4 pb-4" role="status">
+            <span className="sr-only">{t('bus.loading')}</span>
+            {[0, 1, 2].map((i) => (
+              <span key={i} className="mt-2 block h-12 animate-pulse rounded-2xl bg-stone-100 dark:bg-stone-800" aria-hidden="true" />
+            ))}
+          </div>
+        ))}
     </li>
+  )
+}
+
+// How old the times on screen are, so nobody has to guess whether it refreshed.
+function Freshness({ ageS, failed }) {
+  const { t } = useI18n()
+  if (failed === 'notReady') return null
+  const old = ageS != null && ageS >= OLD_S
+  if (!old && !failed && ageS == null) return null
+  const text = [failed && t(`bus.${failed}`), old ? t('bus.old', { n: Math.floor(ageS / 60) || 1 }) : !failed && (ageS < 5 ? t('bus.updatedNow') : t('bus.updated', { n: ageS }))]
+  return (
+    <p className={`mt-3 flex items-center gap-2 text-sm font-semibold ${old || failed ? 'text-maybe dark:text-maybe-dark' : 'muted'}`}>
+      <span className={`h-2 w-2 shrink-0 rounded-full bg-current ${old || failed ? '' : 'text-go motion-safe:animate-pulse dark:text-go-dark'}`} aria-hidden="true" />
+      {text.filter(Boolean).join(' ')}
+    </p>
   )
 }
 
 export default function Buses() {
   const { geo, locate } = useGeo()
   const { t } = useI18n()
-  const [near, setNear] = useState({ status: 'idle', stops: [], radiusM: 0 })
+  const position = useQuickPosition(geo.coords)
+  const [stops, setStops] = useState(null) // every stop, once it's on the phone
+  const [near, setNear] = useState({ status: 'idle', stops: [], radiusM: RADIUS_M }) // from the server, until then
   const [slow, setSlow] = useState(false)
-  const [saved, setSaved] = useState(readSaved)
+  const [query, setQuery] = useState('')
+  const saved = useKept(KEYS.busStops, stopId, MAX_SAVED)
+  const pins = useKept(KEYS.busPins, pinId, MAX_PINS)
   const [trains, setTrains] = useState(null)
-  const [chosen, setChosen] = useState(null) // open stop codes; null = the first stop
+  const [chosen, setChosen] = useState(null) // open stop codes; null = the nearest stop
 
   useEffect(() => {
     if (geo.status === 'idle') locate()
   }, [geo.status, locate])
 
   useEffect(() => {
-    if (!geo.coords) return
+    let cancelled = false
+    loadStops().then(
+      (list) => !cancelled && setStops(list),
+      () => {}, // the server finds the nearby stops then
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [geo.at])
+
+  // First visit, or no list: ask the server for just the stops around here.
+  useEffect(() => {
+    if (stops || !position) return
     let cancelled = false
     setNear((n) => ({ ...n, status: 'loading' }))
     setSlow(false)
     const timer = setTimeout(() => setSlow(true), SLOW_MS)
     transport
-      .stops(geo.coords)
-      .then(({ stops, searchRadiusM }) => !cancelled && setNear({ status: 'done', stops, radiusM: searchRadiusM }))
-      .catch((err) => !cancelled && setNear({ status: notReady(err) ? 'notReady' : 'failed', stops: [], radiusM: 0 }))
+      .stops(position)
+      .then(({ stops: found, searchRadiusM }) => !cancelled && setNear({ status: 'done', stops: found, radiusM: searchRadiusM }))
+      .catch((err) => !cancelled && setNear({ status: notReady(err) ? 'notReady' : 'failed', stops: [], radiusM: RADIUS_M }))
       .finally(() => clearTimeout(timer))
     return () => {
       cancelled = true
       clearTimeout(timer)
     }
-  }, [geo.coords, geo.at])
+  }, [stops, position, geo.at])
 
   useEffect(() => {
     let cancelled = false
@@ -254,45 +283,49 @@ export default function Buses() {
     }
   }, [geo.at])
 
-  const isSaved = (stop) => saved.some((s) => s.code === stop.code)
-  const toggleSaved = useCallback(({ code, name, road, lat, lng }) => {
-    setSaved((prev) => {
-      const next = prev.some((s) => s.code === code) ? prev.filter((s) => s.code !== code) : [{ code, name, road, lat, lng }, ...prev].slice(0, MAX_SAVED)
-      save(KEYS.busStops, JSON.stringify(next))
-      return next
-    })
-  }, [])
+  const byCode = useMemo(() => new Map((stops ?? []).map((s) => [s.code, s])), [stops])
+  const around = useMemo(() => (stops && position ? stopsNear(stops, position, RADIUS_M) : near.stops), [stops, position, near.stops])
+  const found = useMemo(() => (stops && query.trim() ? searchStops(stops, query, position) : null), [stops, query, position])
+  const nearStatus = stops && position ? 'done' : near.status
 
-  const savedStops = saved
-    .map((s) => ({ ...s, distanceM: geo.coords ? Math.round(metresBetween(geo.coords, s)) : null }))
-    .sort((a, b) => (a.distanceM ?? 0) - (b.distanceM ?? 0))
-  const nearStops = near.stops.filter((s) => !isSaved(s))
-  const all = [...savedStops, ...nearStops]
+  const withDistance = (s) => ({ ...s, distanceM: position ? Math.round(metresBetween(position, s)) : null })
+  const byDistance = (a, b) => (a.distanceM ?? 0) - (b.distanceM ?? 0)
+  const savedStops = saved.items.map(withDistance).sort(byDistance)
+  const nearStops = around.filter((s) => !saved.has(s))
+  const myBuses = pins.items.map((p) => ({ ...p, distanceM: withDistance(p.stop).distanceM })).sort(byDistance)
+  const all = found ?? [...savedStops, ...nearStops]
 
-  // Opens the first stop by itself, once the list is settled.
-  const settled = near.status !== 'loading' && geo.status !== 'locating'
-  const open = chosen ?? (settled && all.length ? [all[0].code] : [])
+  // Opens the nearest stop by itself, once the list is settled.
+  const settled = nearStatus !== 'loading' && (position || geo.status !== 'locating')
+  const nearest = [...all].sort(byDistance)[0]
+  const open = chosen ?? (settled && nearest && !found ? [nearest.code] : [])
   const shown = open.filter((code) => all.some((s) => s.code === code))
   const toggle = (code) => setChosen(open.includes(code) ? open.filter((c) => c !== code) : [...open, code].slice(-MAX_OPEN))
-  const { byStop, failed, nowMs } = useArrivals(shown)
+  const { byStop, failed, nowMs, ageS } = useArrivals([...(found ? [] : myBuses.map((p) => p.stop.code)), ...shown])
 
-  const busy = geo.status === 'locating' || near.status === 'loading'
-  const list = (stops) => (
+  const busy = !position && (geo.status === 'locating' || geo.status === 'idle') ? true : nearStatus === 'loading'
+  const list = (items) => (
     <ul className="mt-2 space-y-3">
-      {stops.map((s) => (
+      {items.map((s) => (
         <StopCard
           key={s.code}
           stop={s}
           open={open.includes(s.code)}
           onToggle={() => toggle(s.code)}
-          saved={isSaved(s)}
+          saved={saved.has(s)}
           onSave={() => {
             setChosen(open) // saving moves the card; keep the same ones open
-            toggleSaved(s)
+            saved.toggle(plainStop(s))
           }}
-          services={byStop[s.code]}
+          times={byStop[s.code]}
           failed={failed}
           nowMs={nowMs}
+          nameOf={(code) => byCode.get(code)?.name}
+          pins={pins}
+          onPin={(pin) => {
+            setChosen(open)
+            pins.toggle(pin)
+          }}
         />
       ))}
     </ul>
@@ -303,12 +336,36 @@ export default function Buses() {
     <main className="screen">
       <div className="flex items-center justify-between gap-3">
         <h1 className="title">{t('bus.title')}</h1>
-        {geo.coords && (
-          <button type="button" onClick={locate} disabled={busy} aria-label={t('near.refresh')} className="btn-round shadow-card">
-            <Icon name="refresh" className={`h-5 w-5 ${busy ? 'animate-spin' : ''}`} />
+        {position && (
+          <button type="button" onClick={locate} disabled={geo.status === 'locating'} aria-label={t('near.refresh')} className="btn-round shadow-card">
+            <Icon name="locate" className={`h-5 w-5 ${geo.status === 'locating' ? 'animate-pulse' : ''}`} />
           </button>
         )}
       </div>
+
+      {stops && (
+        <div className="relative mt-3">
+          <Icon name="search" className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-go dark:text-go-dark" />
+          <input
+            type="text"
+            enterKeyHint="search"
+            autoComplete="off"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value)
+              setChosen(null)
+            }}
+            placeholder={t('bus.search')}
+            aria-label={t('bus.search')}
+            className="h-12 w-full rounded-full bg-white pl-12 pr-12 text-base font-semibold shadow-card outline-none focus-visible:outline-none focus:ring-2 focus:ring-go dark:bg-stone-900 dark:focus:ring-go-dark"
+          />
+          {query && (
+            <button type="button" onClick={() => { setQuery(''); setChosen(null) }} aria-label={t('common.close')} className="muted absolute right-1 top-0 flex h-12 w-11 items-center justify-center">
+              <Icon name="close" />
+            </button>
+          )}
+        </div>
+      )}
 
       {trains?.disrupted && (
         <section className="mt-3 rounded-3xl bg-stop-tint px-4 py-3 text-sm text-stop dark:bg-stop-deep dark:text-stop-dark" role="status">
@@ -324,46 +381,88 @@ export default function Buses() {
         </section>
       )}
 
-      {savedStops.length > 0 && (
-        <section>
-          <h2 className={heading}>{t('bus.saved')}</h2>
-          {list(savedStops)}
-        </section>
-      )}
+      <Freshness ageS={ageS} failed={failed} />
 
-      {busy && (
-        <p className="mt-5 text-stone-500 dark:text-stone-400" role="status">
-          {geo.status === 'locating' ? t('common.locating') : slow ? t('check.slow') : t('near.loading')}
-        </p>
-      )}
-      {!busy && !geo.coords && (
-        <div className="mt-8 text-center">
-          <p className="text-stone-600 dark:text-stone-300">{geo.error ? t(`geo.${geo.error}`) : t('bus.needLocation')}</p>
-          <button type="button" onClick={locate} className="btn-main mx-auto mt-4">
-            {t('common.useLocation')}
-          </button>
-        </div>
-      )}
-      {!busy && geo.coords && (
+      {found ? (
+        found.length ? (
+          list(found)
+        ) : (
+          <p className="muted mt-5 font-semibold">{t('bus.noResult')}</p>
+        )
+      ) : (
         <>
-          {geo.error && <p className="mt-3 text-sm text-stop dark:text-stop-dark">{t(`geo.${geo.error}`)}</p>}
-          {near.status === 'notReady' && <p className="mt-5 text-stone-600 dark:text-stone-300">{t('bus.notReady')}</p>}
-          {near.status === 'failed' && (
-            <p className="mt-5 text-stop dark:text-stop-dark" role="alert">
-              {t('bus.stopsFailed')}
+          {myBuses.length > 0 && (
+            <section>
+              <h2 className={heading}>{t('bus.mine')}</h2>
+              <ul className="card mt-2 overflow-hidden">
+                {myBuses.map((p) => {
+                  const times = byStop[p.stop.code]
+                  const service = coming(times?.services, nowMs).find((s) => s.no === p.no)
+                  return (
+                    <BusRow
+                      key={pinId(p)}
+                      no={p.no}
+                      buses={service?.buses}
+                      place={p.stop.name}
+                      nowMs={nowMs}
+                      pinned
+                      onPin={() => pins.toggle(p)}
+                      pinLabel={t('bus.pin', { no: p.no, name: p.stop.name })}
+                      status={times ? t('bus.none') : failed ? '' : t('bus.loading')}
+                    />
+                  )
+                })}
+              </ul>
+            </section>
+          )}
+
+          {savedStops.length > 0 && (
+            <section>
+              <h2 className={heading}>{t('bus.saved')}</h2>
+              {list(savedStops)}
+            </section>
+          )}
+
+          {busy && (
+            <p className="muted mt-5 font-semibold" role="status">
+              {!position ? t('common.locating') : slow ? t('check.slow') : t('near.loading')}
             </p>
           )}
-          {near.status === 'done' && near.stops.length === 0 && <p className="mt-5 text-stone-600 dark:text-stone-300">{t('bus.noneNearby', { m: near.radiusM })}</p>}
+          {!busy && !position && (
+            <div className="mt-8 text-center">
+              <p className="text-stone-600 dark:text-stone-300">{geo.error ? t(`geo.${geo.error}`) : t('bus.needLocation')}</p>
+              <button type="button" onClick={locate} className="btn-main mx-auto mt-4">
+                {t('common.useLocation')}
+              </button>
+            </div>
+          )}
+          {!busy && position && (
+            <>
+              {geo.error && <p className="mt-3 text-sm text-stop dark:text-stop-dark">{t(`geo.${geo.error}`)}</p>}
+              {nearStatus === 'notReady' && <p className="mt-5 text-stone-600 dark:text-stone-300">{t('bus.notReady')}</p>}
+              {nearStatus === 'failed' && (
+                <p className="mt-5 text-stop dark:text-stop-dark" role="alert">
+                  {t('bus.stopsFailed')}
+                </p>
+              )}
+              {nearStatus === 'done' && around.length === 0 && <p className="mt-5 text-stone-600 dark:text-stone-300">{t('bus.noneNearby', { m: near.radiusM })}</p>}
+            </>
+          )}
+    {nearStops.length > 0 && (
+            <section>
+              <h2 className={heading}>{t('bus.nearby')}</h2>
+              {list(nearStops)}
+            </section>
+          )}
         </>
       )}
-      {nearStops.length > 0 && (
-        <section className={busy ? 'opacity-60' : ''}>
-          <h2 className={heading}>{t('bus.nearby')}</h2>
-          {list(nearStops)}
-        </section>
-      )}
 
-      {all.length > 0 && <p className="mt-4 text-xs text-stone-500 dark:text-stone-400">{t('bus.source')}</p>}
+      {all.length > 0 && (
+        <div className="muted mt-4 space-y-1 text-xs">
+          {!pins.items.length && <p className="text-sm font-semibold">{t('bus.pinHint')}</p>}
+          <p>{t('bus.source')}</p>
+        </div>
+      )}
     </main>
   )
 }

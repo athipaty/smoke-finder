@@ -25,6 +25,18 @@
   ],
   "shortcuts": [
     {
+      "name": "Bus times",
+      "short_name": "Buses",
+      "url": "/buses",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
       "name": "Can I smoke here?",
       "short_name": "Check here",
       "url": "/",

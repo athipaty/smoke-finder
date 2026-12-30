@@ -59,7 +59,8 @@ export const fetchRoute = (from, to) => postJson('/route', { from: `${from.lat},
 // Buses screen (LTA DataMall). Stop codes go in the body too: they say where someone is.
 export const transport = {
   stops: ({ lat, lng }) => postJson('/transport/stops', { lat, lng }), // { stops, searchRadiusM }
-  arrivals: (codes) => postJson('/transport/arrivals', { stops: codes }), // { now, arrivals: { code: [{ no, buses }] | null } }
+  stopList: () => request('/transport/stop-list'), // [[code, name, road, lat, lng]], every stop
+  arrivals: (codes) => postJson('/transport/arrivals', { stops: codes }), // { now, ages, arrivals: { code: [{ no, to, buses }] | null } }
   trains: () => request('/transport/trains'), // { disrupted, lines, messages }
 }
 
