@@ -28,14 +28,11 @@ personal details here.
 
 RideSoon went **live on 30 December 2026** with the owner's OK, server and app.
 
-**Not live yet:** `6dc3601` (the bus page's stop list scrolls to your stop) is on `main`, but Vercel's free
-plan refused to build it: "Deployment rate limited, retry in 24 hours" (30 December 2026, 11:10 UTC).
-Also waiting, on the branch only and needing the owner's yes: the first bus to come is on top in every list, and
-"Double deck" in words, with the type of every coming bus on the bus page (server too: `type` in arrivals; server first).
-Also waiting for the owner's yes: "All stops" on the bus page is a map with the bus line (`components/RouteMap.jsx`),
-with the list one tap away. Straight lines between stops: LTA's route list has no road shapes.
-After that time, press Redeploy on it in Vercel, or it goes out with the next push to `main`. The code
-builds fine. Every push to GitHub, on any branch, may use up a Vercel build, so push rarely.
+Everything built so far is live: first bus on top, "Double deck" in words, the bus line on a map
+(`components/RouteMap.jsx`; straight lines between stops, as LTA's list has no road shapes).
+
+Vercel's free plan limits how many builds it does: it once answered "rate limited, retry in 24 hours"
+(it worked again about 2 hours later). Every push, on any branch, may use a build, so push rarely.
 
 Both on branch `claude/elegant-darwin-ccnxe1`. Live app: https://smoke-finder-eight.vercel.app
 
