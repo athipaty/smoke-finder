@@ -23,6 +23,7 @@ const SECTIONS = [
     body: [
       'When you check a spot, look for bus stops or smoking spots near you, add a spot or ask for a walking route, the app sends your location to our server to look up the rules there. We do not keep it, except in the cases below.',
       'If you add a spot, its position is stored and shown to everyone. If you send a problem report and tick "Include my location", that location is stored with the report. If you turn on rule-change alerts, the positions of your saved spots are stored until you turn alerts off. If you ask to be told when a bus is close, we store the bus number, the bus stop and your browser\'s push address until the notification is sent or you cancel it, and never longer than about 2 hours.',
+      'If you ask for a trip ("Where to?"), where you start and where you go are sent to our server and passed on to OneMap to find the way. Our server keeps the answer for 2 minutes, not linked to you. The last places you chose are kept on your phone only.',
       'If you search for a place, the words you type are sent to our server and passed on to OneMap to find it. We do not keep them.',
       'Your location is sent inside the request, not in the web address, so it is not written to our hosting provider’s request logs. Those logs (kept for a short time by Render) contain technical details such as the time, the page asked for and the network (IP) address.',
     ],

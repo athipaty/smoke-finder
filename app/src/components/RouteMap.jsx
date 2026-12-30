@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { CircleMarker, Polyline, Tooltip, useMap, useMapEvents } from 'react-leaflet'
+import { lineThrough, useBusLines } from '../busLines.js'
 import { useI18n } from '../i18n/index.jsx'
 import Icon from './Icon.jsx'
 import SgMap, { PinMarker, YouMarker } from './SgMap.jsx'
@@ -26,7 +27,7 @@ const Name = ({ children }) => (
 )
 
 // The way from stop to stop. Past `selected` it's strong; what the bus did before is pale.
-function RouteLine({ stops, selected }) {
+function RouteLine({ stops, selected, legs }) {
   const map = useMap()
   const [zoom, setZoom] = useState(map.getZoom())
   useMapEvents({ zoomend: () => setZoom(map.getZoom()) })
@@ -36,9 +37,9 @@ function RouteLine({ stops, selected }) {
   const mine = stops.find((s) => s.code === selected)
   return (
     <>
-      <Polyline positions={stops.map(point)} interactive={false} weight={9} className="stroke-white dark:stroke-stone-950" />
-      <Polyline positions={stops.slice(0, at + 1).map(point)} interactive={false} weight={5} className="stroke-stone-500 dark:stroke-stone-400" />
-      <Polyline positions={stops.slice(at).map(point)} interactive={false} weight={5} className="stroke-go dark:stroke-go-dark" />
+      <Polyline positions={lineThrough(stops, legs).line} interactive={false} weight={9} className="stroke-white dark:stroke-stone-950" />
+      <Polyline positions={lineThrough(stops.slice(0, at + 1), legs).line} interactive={false} weight={5} className="stroke-stone-500 dark:stroke-stone-400" />
+      <Polyline positions={lineThrough(stops.slice(at), legs).line} interactive={false} weight={5} className="stroke-go dark:stroke-go-dark" />
       {stops.map((s, i) => (
         <CircleMarker
           key={`${s.code}/${i}`}
@@ -66,13 +67,14 @@ function RouteLine({ stops, selected }) {
 
 // The whole line, small enough to fit: a picture that opens the big map, so it
 // never catches a finger that only wants to scroll the page.
-export default function RouteMap({ stops, selected, position, onOpen }) {
+export default function RouteMap({ no, stops, selected, position, onOpen }) {
   const { t } = useI18n()
+  const legs = useBusLines(no)
   return (
     <div className="card relative mt-2 h-[60dvh] overflow-hidden">
       <div className="absolute inset-0 isolate" inert="">
         <SgMap center={stops[0]} fit={stops} className="h-full w-full" options={{ ...STILL, zoomSnap: 0.25 }}>
-          <RouteLine stops={stops} selected={selected} />
+          <RouteLine stops={stops} selected={selected} legs={legs} />
           {position && <YouMarker position={point(position)} />}
         </SgMap>
       </div>
@@ -89,6 +91,7 @@ export default function RouteMap({ stops, selected, position, onOpen }) {
 // Full screen: move, zoom, and tap a stop to choose it.
 export function BigRouteMap({ no, to, stops, selected, position, onClose, onChoose }) {
   const { t } = useI18n()
+  const legs = useBusLines(no)
   const [picked, setPicked] = useState(selected)
   const stop = stops.find((s) => s.code === picked)
   useEffect(() => {
@@ -105,7 +108,7 @@ export function BigRouteMap({ no, to, stops, selected, position, onClose, onChoo
     <div role="dialog" aria-modal="true" aria-label={t('bus.number', { no })} className="fixed inset-0 z-30 bg-stone-100 dark:bg-stone-950">
       <div className="absolute inset-0 isolate">
         <SgMap center={stops[0]} fit={stops} cover={{ top: 56, bottom: 110 }} className="h-full w-full" options={{ zoomSnap: 0.25 }}>
-          <RouteLine stops={stops} selected={picked} />
+          <RouteLine stops={stops} selected={picked} legs={legs} />
           {position && <YouMarker position={point(position)} />}
           <PickStop stops={stops} onPick={(s) => setPicked(s.code)} />
         </SgMap>
@@ -137,7 +140,7 @@ export function BigRouteMap({ no, to, stops, selected, position, onClose, onChoo
         ) : (
           <p className="font-bold">{t('bus.mapTap')}</p>
         )}
-        <p className="muted mt-1 text-xs">{t('bus.mapNote')}</p>
+        <p className="muted mt-1 text-xs">{t(lineThrough(stops, legs).straight ? 'bus.mapNote' : 'bus.mapRoads')}</p>
       </div>
     </div>
   )

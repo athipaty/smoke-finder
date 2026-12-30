@@ -274,7 +274,7 @@ export default function BusPage() {
             <div ref={mapBox}>
               {mapSeen && line.length > 1 ? (
                 <Suspense fallback={<MapSpace />}>
-                  <RouteMap key={picked ?? own} stops={line} selected={code} position={position} onOpen={() => navigate(location.pathname + location.search, { state: { map: true } })} />
+                  <RouteMap key={picked ?? own} no={no} stops={line} selected={code} position={position} onOpen={() => navigate(location.pathname + location.search, { state: { map: true } })} />
                 </Suspense>
               ) : (
                 <MapSpace />

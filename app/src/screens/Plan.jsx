@@ -1,0 +1,251 @@
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { transport } from '../api.js'
+import { useArrivals } from '../arrivals.js'
+import { msLeft } from '../busLogic.js'
+import { Screen, busUrl, useQuickPosition } from '../components/busKit.jsx'
+import Icon from '../components/Icon.jsx'
+import PlacePicker from '../components/PlacePicker.jsx'
+import { Badge } from '../components/railKit.jsx'
+import { distanceText } from '../format.js'
+import { useGeo } from '../geo.jsx'
+import { useI18n } from '../i18n/index.jsx'
+import { changes, firstRide, liveTrips, remember, samePlace } from '../planLogic.js'
+import { lineOf } from '../railLogic.js'
+import { load, save, KEYS } from '../storage.js'
+
+const NoMap = () => null // without signal the rest still works
+const TripMap = lazy(() => import('../components/TripMap.jsx').catch(() => ({ default: NoMap })))
+
+// Kept while the app is open, not in the address: a place someone goes to is
+// nobody else's business.
+let last = { from: null, to: null, start: null, trips: null }
+
+const readPlaces = () => {
+  try {
+    const list = JSON.parse(load(KEYS.places) ?? '[]')
+    return Array.isArray(list) ? list.filter((p) => p?.name && p.lat && p.lng) : []
+  } catch {
+    return []
+  }
+}
+const minutes = (ms) => Math.max(1, Math.round(ms / 60_000))
+
+const BusNo = ({ no }) => <span className="inline-block shrink-0 rounded-md bg-go px-2 py-0.5 text-sm font-black leading-tight tabular-nums text-white dark:bg-go-deep dark:text-go-dark">{no}</span>
+const Ride = ({ leg }) => (leg.mode === 'bus' ? <BusNo no={leg.no} /> : <Badge line={lineOf(leg.no)}>{leg.no}</Badge>)
+
+// From one place to another by bus, MRT and on foot: the three fastest ways.
+export default function Plan() {
+  const navigate = useNavigate()
+  const { geo, locate } = useGeo()
+  const { t, lang } = useI18n()
+  const position = useQuickPosition(geo.coords)
+  const [from, setFrom] = useState(last.from) // null: where you are
+  const [to, setTo] = useState(last.to)
+  const [editing, setEditing] = useState(last.to ? null : 'to')
+  const [recent, setRecent] = useState(readPlaces)
+  const [found, setFound] = useState({ trips: last.trips, start: last.start, error: null })
+  const [open, setOpen] = useState(null) // all three short at first, to compare
+  const [tries, setTries] = useState(0)
+
+  useEffect(() => {
+    if (!from && !position && geo.status === 'idle' && load(KEYS.locationAllowed)) locate()
+  }, [from, position, geo.status, locate])
+
+  // Where you are when you ask; walking on doesn't change the trips under your finger.
+  const ready = Boolean(to && (from || position))
+  useEffect(() => {
+    if (!ready || (last.trips && !tries && samePlace(last.to, to) && last.from === from)) return
+    let cancelled = false
+    const start = from ?? { name: '', lat: position.lat, lng: position.lng }
+    setFound({ trips: null, start, error: null })
+    setOpen(null)
+    transport.plan(start, to).then(
+      ({ trips }) => {
+        if (cancelled) return
+        last = { from, to, start, trips }
+        setFound({ trips, start, error: null })
+      },
+      (err) => !cancelled && setFound({ trips: null, start, error: err.offline ? err.message : t(err.body?.code === 'busy' || err.status === 429 ? 'plan.busy' : 'plan.failed') }),
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [ready, from, to, tries])
+
+  const codes = useMemo(() => (found.trips ?? []).map(firstRide).filter((l) => l?.mode === 'bus' && l.from.code).map((l) => l.from.code), [found.trips])
+  const { byStop, nowMs } = useArrivals(codes)
+  const trips = found.trips && liveTrips(found.trips, byStop, nowMs)
+  const clock = (ms) => new Date(ms).toLocaleTimeString(lang === 'th' ? 'th-TH' : `${lang}-SG`, { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Singapore' })
+
+  const pick = (place) => {
+    if (place) {
+      const next = remember(recent, place)
+      setRecent(next)
+      save(KEYS.places, JSON.stringify(next))
+    }
+    last = { ...last, trips: null }
+    if (editing === 'from') setFrom(place)
+    else setTo(place)
+    setEditing(null)
+  }
+  const swap = () => {
+    if (!to) return
+    const start = from ?? (position && { name: t('plan.here'), lat: position.lat, lng: position.lng })
+    if (!start) return
+    last = { ...last, trips: null }
+    setFrom(to)
+    setTo(start)
+  }
+  const end = (which, name, detail) => (
+    <button type="button" aria-expanded={editing === which} onClick={() => setEditing(editing === which ? null : which)} className="flex min-h-[3.75rem] w-full items-center gap-3 px-4 py-2 text-left active:opacity-70">
+      <span className="muted w-14 shrink-0 text-sm font-semibold">{t(`rail.${which}`)}</span>
+      <span className="min-w-0 flex-1">
+        <span className={`block truncate font-extrabold leading-snug ${name ? '' : 'muted'}`}>{name ?? t('plan.choose')}</span>
+        {detail && <span className="muted block truncate text-sm font-semibold leading-snug">{detail}</span>}
+      </span>
+    </button>
+  )
+
+  return (
+    <Screen title={t('plan.title')}>
+      <button type="button" onClick={() => (history.state?.idx > 0 ? navigate(-1) : navigate('/'))} className="link py-2 text-left">
+        {t('common.back')}
+      </button>
+      <div className="card flex items-center overflow-hidden">
+        <div className="min-w-0 flex-1 divide-y divide-stone-100 dark:divide-stone-800">
+          {end('from', from?.name ?? t('plan.here'), from?.detail)}
+          {end('to', to?.name, to?.detail)}
+        </div>
+        <button type="button" aria-label={t('rail.swap')} onClick={swap} disabled={!to} className="link flex h-14 w-12 shrink-0 items-center justify-center text-2xl disabled:opacity-40">
+          ⇅
+        </button>
+      </div>
+
+      {editing ? (
+        <PlacePicker key={editing} label={t('plan.search')} position={position} recent={recent} here={editing === 'from'} onPick={pick} />
+      ) : !to ? null : !from && !position ? (
+        <div className="mt-5">
+          <p className="font-semibold" role="status">
+            {geo.status === 'locating' ? t('common.locating') : geo.error ? t(`geo.${geo.error}`) : t('plan.needsPosition')}
+          </p>
+          {geo.status !== 'locating' && (
+            <button type="button" onClick={locate} className="btn-main mt-4 w-full">
+              <Icon name="locate" />
+              {t('common.useLocation')}
+            </button>
+          )}
+        </div>
+      ) : found.error ? (
+        <div className="card mt-4 p-5">
+          <p className="font-semibold" role="alert">
+            {found.error}
+          </p>
+          <button type="button" onClick={() => setTries((n) => n + 1)} className="btn-soft mt-3">
+            <Icon name="refresh" />
+            {t('near.refresh')}
+          </button>
+        </div>
+      ) : !trips ? (
+        <div role="status" className="mt-4">
+          <p className="muted font-semibold">{t('plan.finding')}</p>
+          {[0, 1, 2].map((i) => (
+            <span key={i} className="mt-3 block h-24 animate-pulse rounded-3xl bg-stone-100 dark:bg-stone-800" aria-hidden="true" />
+          ))}
+        </div>
+      ) : !trips.length ? (
+        <p className="mt-5 font-semibold">{t('plan.none')}</p>
+      ) : (
+        <>
+          <div className="mt-5 flex items-center justify-between">
+            <h2 className="section">{t(trips.length === 1 ? 'plan.way' : 'plan.ways', { n: trips.length })}</h2>
+            <button type="button" onClick={() => setTries((n) => n + 1)} aria-label={t('near.refresh')} className="link flex h-11 w-11 items-center justify-center">
+              <Icon name="refresh" />
+            </button>
+          </div>
+          <ul className="mt-1 space-y-3">
+            {trips.map((trip, i) => (
+              <Trip key={trip.legs.map((l) => `${l.no}${l.from.code}`).join('>')} trip={trip} fastest={i === 0 && trips.length > 1} open={open === i} onToggle={() => setOpen(open === i ? null : i)} nowMs={nowMs} clock={clock} from={found.start} to={to} />
+            ))}
+          </ul>
+          <p className="muted mt-4 text-sm">{t('plan.note')}</p>
+        </>
+      )}
+    </Screen>
+  )
+}
+
+function Trip({ trip, fastest, open, onToggle, nowMs, clock, from, to }) {
+  const { t } = useI18n()
+  const navigate = useNavigate()
+  const ride = firstRide(trip)
+  const n = changes(trip)
+  const wait = trip.bus && Math.max(0, Math.floor(msLeft(trip.bus, nowMs) / 60_000))
+  const facts = [ride && (n === 0 ? t('rail.direct') : n === 1 ? t('rail.change1') : t('rail.changes', { n })), trip.fare && `$${trip.fare.toFixed(2)}`, trip.walkM > 0 && t('go.walk', { d: distanceText(trip.walkM) })]
+  return (
+    <li className="card overflow-hidden">
+      <button type="button" onClick={onToggle} aria-expanded={open} className="block w-full px-4 py-3.5 text-left active:opacity-70">
+        <span className="flex items-center gap-2">
+          <span className="whitespace-nowrap text-2xl font-black tabular-nums">{t('common.min', { n: minutes(trip.arrive - nowMs) })}</span>
+          {fastest && <span className="rounded-full bg-go-tint px-2.5 py-1 text-xs font-extrabold text-go dark:bg-go-deep dark:text-go-dark">{t('plan.fastest')}</span>}
+          <span className="muted ml-auto text-right text-sm font-semibold tabular-nums">{t('rail.arrive', { time: clock(trip.arrive) })}</span>
+        </span>
+        <span className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1.5">
+          {trip.legs
+            .filter((l) => l.mode !== 'walk' || l.end - l.start >= 60_000)
+            .map((l, i) => (
+              <span key={i} className="flex items-center gap-1.5">
+                {i > 0 && <Icon name="next" className="h-3.5 w-3.5 text-stone-400" />}
+                {l.mode === 'walk' ? (
+                  <span className="muted flex items-center text-sm font-bold tabular-nums">
+                    <Icon name="walk" className="h-4 w-4" />
+                    {minutes(l.end - l.start)}
+                  </span>
+                ) : (
+                  <Ride leg={l} />
+                )}
+              </span>
+            ))}
+        </span>
+        <span className="muted mt-1.5 block text-sm font-semibold">{facts.filter(Boolean).join(' · ')}</span>
+        {trip.bus && <span className="mt-0.5 block text-sm font-bold text-go dark:text-go-dark">{wait < 1 ? t('plan.busNow', { no: ride.no }) : t('plan.busIn', { no: ride.no, n: wait })}</span>}
+        {trip.bus === null && <span className="mt-0.5 block text-sm font-bold text-stop dark:text-stop-dark">{t('plan.busNone', { no: ride.no })}</span>}
+      </button>
+      {open && (
+        <>
+          <ol className="space-y-3 border-t border-stone-100 px-4 py-3.5 dark:border-stone-800">
+            {trip.legs.map((l, i) => {
+              const next = trip.legs[i + 1]
+              return (
+                <li key={i} className="flex gap-3">
+                  <span className="flex w-12 shrink-0 justify-center pt-0.5">{l.mode === 'walk' ? <Icon name="walk" /> : <Ride leg={l} />}</span>
+                  <span className="min-w-0 flex-1">
+                    {l.mode === 'walk' ? (
+                      <span className="block font-semibold leading-snug">
+                        {t('rail.walkTo', { n: minutes(l.end - l.start), place: next ? next.from.name : to.name })}
+                      </span>
+                    ) : (
+                      <>
+                        <span className="block font-extrabold leading-snug">{l.from.name}</span>
+                        <span className="block text-sm font-semibold leading-snug">{t(l.stops === 1 ? 'go.off1' : 'go.off', { n: l.stops, place: l.to.name })}</span>
+                        <span className="muted block text-sm font-semibold leading-snug">{t('common.min', { n: minutes(l.end - l.start) })}</span>
+                        {l.mode === 'bus' && l.from.code && (
+                          <button type="button" onClick={() => navigate(busUrl(l.no, l.from.code))} className="link py-1.5 text-sm">
+                            {t('plan.busTimes', { no: l.no })}
+                          </button>
+                        )}
+                      </>
+                    )}
+                  </span>
+                </li>
+              )
+            })}
+          </ol>
+          <Suspense fallback={<div className="h-[45dvh] animate-pulse bg-stone-100 dark:bg-stone-800" />}>
+            <TripMap trip={trip} from={from} to={to} />
+          </Suspense>
+        </>
+      )}
+    </li>
+  )
+}

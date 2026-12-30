@@ -24,6 +24,7 @@ export const KEYS = {
   lastPing: 'sf.lastPing',
   installSnoozed: 'sf.installSnoozed',
   lastNearby: 'sf.lastNearby', // last Nearby results, for use without signal
+  places: 'sf.places', // places looked up in "Where to?"
   busStops: 'sf.busStops', // saved bus stops
   busPins: 'sf.busPins', // pinned buses: one number at one stop
   busAlerts: 'sf.busAlerts', // '1' once a bus alert was set

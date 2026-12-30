@@ -13,6 +13,16 @@ import { load, KEYS } from '../storage.js'
 const RADIUS_M = 500
 const PIN_NEAR_M = 1000 // pinned buses this close come first here; all are in My buses
 
+function PlanLink() {
+  const { t } = useI18n()
+  return (
+    <Link to="/plan" className="card mt-3 flex min-h-[3.25rem] items-center gap-3 rounded-full px-4 font-bold active:opacity-70">
+      <Icon name="search" className="h-5 w-5 text-go dark:text-go-dark" />
+      {t('plan.open')}
+    </Link>
+  )
+}
+
 // First screen: the stops around you, the nearest one already open.
 export default function Nearby() {
   const { geo, locate } = useGeo()
@@ -48,6 +58,7 @@ export default function Nearby() {
     return (
       <Screen title={t('bus.title')}>
         <TrainAlert />
+        <PlanLink />
         <div className="flex flex-1 flex-col items-center justify-center py-8 text-center">
           <span className="flex h-28 w-28 items-center justify-center rounded-full bg-go-tint text-go ring-[14px] ring-go/10 dark:bg-go-deep dark:text-go-dark dark:ring-go-dark/10">
             <Icon name="bus" className="h-14 w-14" />
@@ -80,6 +91,7 @@ export default function Nearby() {
       }
     >
       <TrainAlert />
+      <PlanLink />
       {saved.items.length > 0 && (
         <nav aria-label={t('go.quick')} className="-mx-4 mt-3 flex items-center gap-2 overflow-x-auto px-4 pb-1">
           <span className="shrink-0 text-sm font-extrabold">{t('go.quick')}</span>

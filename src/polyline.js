@@ -24,3 +24,20 @@ export function decodePolyline(encoded, precision = 5) {
   }
   return points
 }
+
+export function encodePolyline(points, precision = 5) {
+  const factor = 10 ** precision
+  let out = ''
+  let before = [0, 0]
+  for (const p of points) {
+    const now = p.map((v) => Math.round(v * factor))
+    for (const k of [0, 1]) {
+      const d = now[k] - before[k]
+      let v = d < 0 ? ~(d << 1) : d << 1
+      for (; v >= 32; v >>= 5) out += String.fromCharCode((32 | (v & 31)) + 63)
+      out += String.fromCharCode(v + 63)
+    }
+    before = now
+  }
+  return out
+}

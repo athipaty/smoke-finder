@@ -1,0 +1,7 @@
+// Trips the way OneMap sends them, Orchard to Bedok, for tests.
+const enc=pts=>{let o='',b=[0,0];for(const p of pts){const n=p.map(v=>Math.round(v*1e5));for(const k of[0,1]){const d=n[k]-b[k];let v=d<0?~(d<<1):d<<1;for(;v>=32;v>>=5)o+=String.fromCharCode((32|v&31)+63);o+=String.fromCharCode(v+63)}b=n}return o};
+const P={home:['Origin',null,1.3039,103.8318],a:['ORCHARD STN/LUCKY PLAZA','09023',1.3041,103.8335],b:['BEDOK INT','84009',1.3243,103.9300],c:['ORCHARD MRT STATION','NS22',1.3040,103.8322],d:['CITY HALL MRT STATION','NS25',1.2931,103.8520],e:['BEDOK MRT STATION','EW5',1.3240,103.9301],end:['Destination',null,1.3249,103.9295]};
+module.exports=(now,mode='TRANSIT')=>{const pl=k=>({name:P[k][0],stopCode:P[k][1]??undefined,lat:P[k][2],lon:P[k][3]});const leg=(m,no,f,t,a,b,n)=>({mode:m,route:no,from:pl(f),to:pl(t),startTime:now+a*6e4,endTime:now+b*6e4,distance:m==='WALK'?(b-a)*75:9000,numIntermediateStops:n-1,legGeometry:{points:enc([P[f].slice(2),[(P[f][2]+P[t][2])/2+.003,(P[f][3]+P[t][3])/2],P[t].slice(2)])}});
+const bus=(no,w)=>({fare:'1.99',legs:[leg('WALK','','home','a',0,3),leg('BUS',no,'a','b',3+w,45+w,24),leg('WALK','','b','end',45+w,47+w)]});
+const mrt={fare:'2.04',legs:[leg('WALK','','home','c',0,2),leg('SUBWAY','NS','c','d',4,12,4),leg('SUBWAY','EW','d','e',15,33,9),leg('WALK','','e','end',33,36)]};
+return{plan:{itineraries:mode==='BUS'?[bus('14',2),bus('16',9)]:mode==='RAIL'?[mrt]:[mrt,{...mrt,legs:mrt.legs.map(l=>({...l,startTime:l.startTime+3e5,endTime:l.endTime+3e5}))},bus('14',2)]}}};

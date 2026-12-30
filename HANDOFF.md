@@ -29,7 +29,7 @@ personal details here.
 RideSoon went **live on 30 December 2026** with the owner's OK, server and app.
 
 Everything built so far is live: first bus on top, "Double deck" in words, the bus line on a map
-(`components/RouteMap.jsx`; straight lines between stops, as LTA's list has no road shapes).
+(`components/RouteMap.jsx`).
 
 Vercel's free plan limits how many builds it does: it once answered "rate limited, retry in 24 hours"
 (it worked again about 2 hours later). Every push, on any branch, may use a build, so push rarely.
@@ -46,6 +46,13 @@ Both on branch `claude/elegant-darwin-ccnxe1`. Live app: https://smoke-finder-ei
   "Tell me 3 / 5 / 10 min before" (one notification, works with the phone locked).
 - **Buses to** `/go?to=22222`: buses from near you straight to a stop, first to arrive on top. Opened from
   a stop's card or the saved-stop buttons on Nearby. Without changing bus only.
+- **Where to?** `/plan` (built, **not live yet**), opened from the top of Nearby: from anywhere to anywhere,
+  the 3 fastest ways by bus, MRT and on foot, with fare, map and the live wait for the first bus. The ways
+  come from OneMap (`planTrips` in `routes/smoke/onemap.js`), shared for 2 minutes; the phone puts them in
+  order (`planLogic.js`). Places are never in the web address.
+- **Bus lines along the roads** (built, **not live yet**): `app/public/lines/<bus>.json`, made by
+  `npm run lines` (`src/roads.js`) from OpenStreetMap roads. The GitHub job "Bus lines" runs it on a work
+  branch and saves the files there. A leg without a file is drawn straight.
 - **MRT** `/mrt`, `/mrt/station?code=EW24`, `/mrt/trip?to=EW14&from=NS16` (built, **not live yet**): stations
   near you, next trains, first and last trains, crowds, lifts under repair, disruptions, and trips with
   up to 3 changes, with the last train that still gets there. Train times are LTA's timetable, not live.
@@ -79,11 +86,13 @@ Both on branch `claude/elegant-darwin-ccnxe1`. Live app: https://smoke-finder-ei
    work container. After the server deploy, before the app, look at the real answers of
    `/api/smoke/transport/rail/network` (about 140 MRT and 40 LRT stations, right names, no station twice,
    lines NS EW NE CC DT TE BP SK PG) and `/api/smoke/transport/rail/status` (crowd and lifts not null).
-   If wrong, fix `routes/smoke/rail.js` first.
+   If wrong, fix `routes/smoke/rail.js` first. Also try `POST /api/smoke/transport/plan` with
+   `{"from":{"lat":1.3509,"lng":103.8485},"to":{"lat":1.3249,"lng":103.9295}}`: OneMap's real answer was
+   not seen yet either.
 4. Then check on a real Android phone: location, a real alert with the phone locked, and times
    against a real bus stop. Alerts were only tested with pretend buses and a pretend phone.
 
-Other ideas: trips with a change of bus, crowding by time of day.
+Other ideas: crowding by time of day.
 
 ### Going live (only after the owner says yes)
 
@@ -110,13 +119,14 @@ Check after step 1: `POST /api/smoke/transport/route` with `{"no":"143"}` return
 ## Checks
 
 ```sh
-npm test                                   # 49 tests
+npm test                                   # 59 tests
 cd app && npm install && npx vite build && npx vite preview --port 4199 --strictPort
 node dev-checks/screens.cjs shots light en # pictures of each screen, made-up bus times (also: dark, zh ms ta th)
 node dev-checks/route-map.cjs shots light 143 09023   # the map of a bus line, real data
 node dev-checks/alert.cjs shots            # setting and cancelling an alert
 sh dev-checks/server/setup.sh ../center-kitchen-backend
 cd dev-checks/server && node t2.cjs && node t3.cjs   # bus times; routes and alerts
+node t5.cjs && node ../plan.cjs shots light en # "Where to?", with a pretend OneMap
 node t4.cjs && node trips.mjs             # MRT, with a made-up timetable; trips against every train
 node ../rail.cjs shots light en           # pictures of the MRT screens (last word: width, 320)
 node srv.cjs & node load.cjs               # many users at once

@@ -13,11 +13,13 @@ import Nearby from './screens/Nearby.jsx'
 // Loaded when first opened, so the first screen starts sooner.
 const loadBusPage = () => import('./screens/BusPage.jsx')
 const loadMrt = () => import('./screens/Mrt.jsx')
+const loadPlan = () => import('./screens/Plan.jsx')
 const loadGo = () => import('./screens/Go.jsx')
 const loadMyBuses = () => import('./screens/MyBuses.jsx')
 const loadSearch = () => import('./screens/Search.jsx')
 const BusPage = lazy(loadBusPage)
 const Go = lazy(loadGo)
+const Plan = lazy(loadPlan)
 const Mrt = lazy(loadMrt)
 const Station = lazy(() => import('./screens/Station.jsx'))
 const Trip = lazy(() => import('./screens/Trip.jsx'))
@@ -44,7 +46,7 @@ const Onboarding = lazy(() => import('./screens/Onboarding.jsx'))
 // Each screen gets its own page title, so screen readers and the browser's
 // tab list say where you are.
 const TITLES = {
-  '/': 'bus.title', '/mrt': 'tab.mrt', '/mrt/station': 'tab.mrt', '/mrt/trip': 'rail.trip', '/my': 'bus.mine', '/go': 'go.title', '/stops': 'tab.map', '/search': 'tab.search', '/settings': 'settings.title', '/report': 'report.title', '/privacy': 'privacy.title',
+  '/': 'bus.title', '/plan': 'plan.title', '/mrt': 'tab.mrt', '/mrt/station': 'tab.mrt', '/mrt/trip': 'rail.trip', '/my': 'bus.mine', '/go': 'go.title', '/stops': 'tab.map', '/search': 'tab.search', '/settings': 'settings.title', '/report': 'report.title', '/privacy': 'privacy.title',
   '/check': 'check.title', '/map': 'near.title', '/add': 'add.title', '/rules': 'rules.title',
 }
 function PageTitle() {
@@ -91,6 +93,7 @@ function Screens() {
           <Suspense fallback={null}>
             <Routes>
               <Route path="/" element={<Nearby />} />
+              <Route path="/plan" element={<Plan />} />
               <Route path="/mrt" element={<Mrt />} />
               <Route path="/mrt/station" element={<Station />} />
               <Route path="/mrt/trip" element={<Trip />} />
@@ -128,7 +131,7 @@ export default function App() {
   // Fetch the other bus screens once the first one is up, so they open
   // instantly and the service worker has them for use without signal.
   useEffect(() => {
-    const preload = () => Promise.all([loadBusPage(), loadGo(), loadMrt(), loadMyBuses(), loadSearch()]).catch(() => {})
+    const preload = () => Promise.all([loadBusPage(), loadGo(), loadMrt(), loadPlan(), loadMyBuses(), loadSearch()]).catch(() => {})
     const idle = window.requestIdleCallback ?? ((fn) => setTimeout(fn, 2000))
     idle(preload)
   }, [])

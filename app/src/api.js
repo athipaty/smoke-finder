@@ -66,6 +66,7 @@ export const transport = {
   alerts: () => request('/transport/alerts', { device: true }), // { alerts: [{ stop, stopName, no, minutes, target }] }
   alertOn: (body) => postJson('/transport/alerts', body, { device: true }),
   alertOff: (stop, no) => postJson('/transport/alerts/off', { stop, no }, { device: true }),
+  plan: (from, to) => postJson('/transport/plan', { from: { lat: from.lat, lng: from.lng }, to: { lat: to.lat, lng: to.lng } }), // { now, trips }, see liveTrips in planLogic.js
   railNetwork: () => request('/transport/rail/network'), // see toNetwork in railLogic.js
   railStatus: () => request('/transport/rail/status'), // { trains, crowd, lifts }, null for what isn't known
   trains: () => request('/transport/trains'), // { disrupted, lines, messages }

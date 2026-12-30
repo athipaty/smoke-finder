@@ -1,0 +1,39 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { changes, liveTrips, remember } from '../app/src/planLogic.js'
+
+const MIN = 60_000
+const now = Date.parse('2026-12-30T08:00:00+08:00')
+const leg = (mode, no, from, to, code) => ({ mode, no, start: now + from * MIN, end: now + to * MIN, from: { code }, to: {} })
+const trip = (...legs) => ({ start: legs[0].start, end: legs[legs.length - 1].end, legs })
+const bus = trip(leg('walk', null, 0, 4), leg('bus', '13', 5, 20, 'A'), leg('walk', null, 20, 22))
+const train = trip(leg('walk', null, 0, 6), leg('rail', 'NS', 7, 15, 'NS17'), leg('rail', 'EW', 18, 25, 'EW14'))
+const at = (min) => ({ at: new Date(now + min * MIN).toISOString(), live: true })
+const minutes = (t) => Math.round((t.arrive - now) / MIN)
+
+test('the planned order until live times are there', () => {
+  assert.deepEqual(liveTrips([train, bus], {}, now).map(minutes), [22, 25])
+  assert.equal(changes(train), 1)
+  assert.equal(changes(bus), 0)
+})
+
+test('a late bus puts the train on top; one you cannot reach is not counted', () => {
+  const live = liveTrips([bus, train], { A: { services: [{ no: '13', buses: [at(2), at(12)] }] } }, now)
+  assert.deepEqual(live.map(minutes), [25, 29])
+  assert.equal(live[1].bus.at, at(12).at)
+})
+
+test('a bus that is not coming goes last and says so', () => {
+  const live = liveTrips([bus, train], { A: { services: [{ no: '13', buses: [] }] } }, now)
+  assert.deepEqual(live.map((t) => t.bus), [undefined, null])
+})
+
+test('never arrives earlier as time passes, and shows three', () => {
+  assert.equal(minutes(liveTrips([bus], {}, now + 10 * MIN)[0]), 32)
+  assert.equal(liveTrips([bus, bus, train, train], {}, now).length, 3)
+})
+
+test('remembers places once, the last on top', () => {
+  const [a, b] = [{ name: 'a', lat: 1.3, lng: 103.8 }, { name: 'b', lat: 1.4, lng: 103.9 }]
+  assert.deepEqual(remember(remember(remember([], a), b), a).map((p) => p.name), ['a', 'b'])
+})
