@@ -1,5 +1,6 @@
 // Trips from place to place, made exact with live bus times. Pure functions.
 import { msLeft } from './busLogic.js'
+import { lineOf, trainsBetween } from './railLogic.js'
 
 const BOARD_MARGIN_MS = 30_000 // to be at the stop a little before the bus
 const SHOWN = 3
@@ -29,6 +30,25 @@ export function liveTrips(trips, byStop, nowMs) {
     })
     .sort((a, b) => (a.bus === null) - (b.bus === null) || a.arrive - b.arrive)
     .slice(0, SHOWN)
+}
+
+// The next buses or trains of each ride that you can still catch, by the time
+// you get to its stop: one list of { at, live } per leg, null for a walk.
+// `rail`: { net, day, midnight }, or null while the timetable isn't there.
+export function nextRides(trip, byStop, rail, nowMs) {
+  const late = trip.arrive - trip.end // how much later than planned everything is
+  return trip.legs.map((leg, i) => {
+    if (leg.mode === 'walk') return null
+    const first = trip.legs.slice(0, i).every((l) => l.mode === 'walk')
+    const ready = first ? nowMs + (trip.walkMs ?? 0) : trip.legs[i - 1].end + late
+    if (leg.mode === 'bus') {
+      const services = (byStop[leg.from.code]?.services ?? []).filter((s) => s.no.toUpperCase() === leg.no.toUpperCase())
+      return services.flatMap((s) => s.buses).map((b) => ({ at: new Date(b.at).getTime(), live: b.live })).filter((b) => b.at >= ready).sort((a, b) => a.at - b.at).slice(0, 3)
+    }
+    const [from, to] = [leg.from, leg.to].map((p) => rail?.net.byCode.get(p.code))
+    if (!from || !to) return []
+    return trainsBetween(rail.net, rail.day, lineOf(leg.no), from.i, to.i, (ready - rail.midnight) / 1000).map((s) => ({ at: rail.midnight + s * 1000, live: false }))
+  })
 }
 
 export const samePlace = (a, b) => a?.name === b?.name && Math.abs(a.lat - b.lat) < 1e-4 && Math.abs(a.lng - b.lng) < 1e-4

@@ -6,11 +6,11 @@ import { msLeft } from '../busLogic.js'
 import { Screen, busUrl, useQuickPosition } from '../components/busKit.jsx'
 import Icon from '../components/Icon.jsx'
 import PlacePicker from '../components/PlacePicker.jsx'
-import { Badge } from '../components/railKit.jsx'
+import { Badge, useRail } from '../components/railKit.jsx'
 import { distanceText } from '../format.js'
 import { useGeo } from '../geo.jsx'
 import { useI18n } from '../i18n/index.jsx'
-import { changes, firstRide, liveTrips, samePlace } from '../planLogic.js'
+import { changes, firstRide, liveTrips, nextRides, samePlace } from '../planLogic.js'
 import { recentPlaces, rememberPlace } from '../places.js'
 import { lineOf } from '../railLogic.js'
 import { load, KEYS } from '../storage.js'
@@ -22,6 +22,7 @@ const TripMap = lazy(() => import('../components/TripMap.jsx').catch(() => ({ de
 // nobody else's business.
 let last = { from: null, to: null, start: null, trips: null }
 
+const wayOf = (trip) => trip.legs.map((l) => `${l.no}@${l.from.code}`).join('>')
 const minutes = (ms) => Math.max(1, Math.round(ms / 60_000))
 
 const BusNo = ({ no }) => <span className="inline-block shrink-0 rounded-md bg-go px-2 py-0.5 text-sm font-black leading-tight tabular-nums text-white dark:bg-go-deep dark:text-go-dark">{no}</span>
@@ -41,7 +42,7 @@ export default function Plan() {
   const [editing, setEditing] = useState(last.to ? null : 'to')
   const [recent, setRecent] = useState(recentPlaces)
   const [found, setFound] = useState({ trips: last.trips, start: last.start, error: null })
-  const [open, setOpen] = useState(null) // all three short at first, to compare
+  const [open, setOpen] = useState(null) // which one, by its wayOf(); all three short at first, to compare
   const [tries, setTries] = useState(0)
 
   useEffect(() => {
@@ -69,7 +70,13 @@ export default function Plan() {
     }
   }, [ready, from, to, tries])
 
-  const codes = useMemo(() => (found.trips ?? []).map(firstRide).filter((l) => l?.mode === 'bus' && l.from.code).map((l) => l.from.code), [found.trips])
+  // Live times at the first bus stop of every trip, and at all stops of the open one.
+  const codes = useMemo(() => {
+    const busAt = (legs) => legs.filter((l) => l?.mode === 'bus' && l.from.code).map((l) => l.from.code)
+    return busAt([...(found.trips ?? []).map(firstRide), ...(open ? open.split('>').map((x) => ({ mode: 'bus', from: { code: x.split('@')[1] } })).filter((l) => /^\d{5}$/.test(l.from.code)) : [])]).slice(0, 15)
+  }, [found.trips, open])
+  const { net, days } = useRail()
+  const rail = useMemo(() => net && days && { net, day: days.today, midnight: days.midnight }, [net, days])
   const { byStop, nowMs } = useArrivals(codes)
   const trips = found.trips && liveTrips(found.trips, byStop, nowMs)
   const clock = (ms) => new Date(ms).toLocaleTimeString(lang === 'th' ? 'th-TH' : `${lang}-SG`, { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Singapore' })
@@ -159,7 +166,7 @@ export default function Plan() {
           </div>
           <ul className="mt-1 space-y-3">
             {trips.map((trip, i) => (
-              <Trip key={trip.legs.map((l) => `${l.no}${l.from.code}`).join('>')} trip={trip} fastest={i === 0 && trips.length > 1} open={open === i} onToggle={() => setOpen(open === i ? null : i)} nowMs={nowMs} clock={clock} from={found.start} to={to} />
+              <Trip key={wayOf(trip)} trip={trip} next={nextRides(trip, byStop, rail, nowMs)} fastest={i === 0 && trips.length > 1} open={open === wayOf(trip)} onToggle={() => setOpen(open === wayOf(trip) ? null : wayOf(trip))} nowMs={nowMs} clock={clock} from={found.start} to={to} />
             ))}
           </ul>
           <p className="muted mt-4 text-sm">{t('plan.note')}</p>
@@ -169,11 +176,28 @@ export default function Plan() {
   )
 }
 
-function Trip({ trip, fastest, open, onToggle, nowMs, clock, from, to }) {
+// "Next: 3, 9, 15 min" from where you are now; clock times for a later ride.
+function NextTimes({ times, first, mode, nowMs, clock }) {
+  const { t } = useI18n()
+  if (!times?.length) return null
+  const text = first
+    ? t('common.min', { n: times.map((x) => Math.max(0, Math.floor((x.at - nowMs) / 60_000))).join(', ') })
+    : times.map((x) => clock(x.at)).join(', ')
+  const live = times.every((x) => x.live)
+  return (
+    <span className={`mt-0.5 block text-sm font-bold leading-snug tabular-nums ${live ? 'text-go dark:text-go-dark' : ''}`}>
+      {t(mode === 'bus' ? 'plan.nextBus' : 'plan.nextTrain', { times: text })}
+      <span className="muted font-semibold"> · {t(live ? 'plan.live' : 'plan.timetable')}</span>
+    </span>
+  )
+}
+
+function Trip({ trip, next: rides, fastest, open, onToggle, nowMs, clock, from, to }) {
   const { t } = useI18n()
   const navigate = useNavigate()
   const ride = firstRide(trip)
   const n = changes(trip)
+  const train = ride?.mode === 'rail' && rides[trip.legs.indexOf(ride)]?.[0]
   const wait = trip.bus && Math.max(0, Math.floor(msLeft(trip.bus, nowMs) / 60_000))
   const facts = [ride && (n === 0 ? t('rail.direct') : n === 1 ? t('rail.change1') : t('rail.changes', { n })), trip.fare && `$${trip.fare.toFixed(2)}`, trip.walkM > 0 && t('go.walk', { d: distanceText(trip.walkM) })]
   return (
@@ -203,6 +227,7 @@ function Trip({ trip, fastest, open, onToggle, nowMs, clock, from, to }) {
         </span>
         <span className="muted mt-1.5 block text-sm font-semibold">{facts.filter(Boolean).join(' · ')}</span>
         {trip.bus && <span className="mt-0.5 block text-sm font-bold text-go dark:text-go-dark">{wait < 1 ? t('plan.busNow', { no: ride.no }) : t('plan.busIn', { no: ride.no, n: wait })}</span>}
+        {train && <span className="mt-0.5 block text-sm font-bold">{t('plan.trainIn', { line: ride.no, n: Math.max(0, Math.floor((train.at - nowMs) / 60_000)) })}</span>}
         {trip.bus === null && <span className="mt-0.5 block text-sm font-bold text-stop dark:text-stop-dark">{t('plan.busNone', { no: ride.no })}</span>}
       </button>
       {open && (
@@ -223,6 +248,7 @@ function Trip({ trip, fastest, open, onToggle, nowMs, clock, from, to }) {
                         <span className="block font-extrabold leading-snug">{l.from.name}</span>
                         <span className="block text-sm font-semibold leading-snug">{t(l.stops === 1 ? 'go.off1' : 'go.off', { n: l.stops, place: l.to.name })}</span>
                         <span className="muted block text-sm font-semibold leading-snug">{t('common.min', { n: minutes(l.end - l.start) })}</span>
+                        <NextTimes times={rides[i]} first={l === ride} mode={l.mode} nowMs={nowMs} clock={clock} />
                         {l.mode === 'bus' && l.from.code && (
                           <button type="button" onClick={() => navigate(busUrl(l.no, l.from.code))} className="link py-1.5 text-sm">
                             {t('plan.busTimes', { no: l.no })}

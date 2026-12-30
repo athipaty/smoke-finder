@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { changes, liveTrips, onlyOnce, remember, suggest } from '../app/src/planLogic.js'
+import { toNetwork } from '../app/src/railLogic.js'
+import { changes, liveTrips, nextRides, onlyOnce, remember, suggest } from '../app/src/planLogic.js'
 import { POPULAR } from '../app/src/popularPlaces.js'
 
 const MIN = 60_000
@@ -47,4 +48,17 @@ test('suggestions while typing, each place once', () => {
   assert.equal(names('s').length, 3)
   const twice = [{ name: 'VivoCity', lat: 1.26429, lng: 103.8223 }, { name: 'Vivocity', lat: 1.2643, lng: 103.8223 }]
   assert.equal(onlyOnce(twice).length, 1)
+})
+
+test('the next buses and trains you can still catch, for every ride', () => {
+  // NS17 to NS25 every 5 minutes from 8:00.
+  const net = toNetwork({ stations: [['NS17', 'Bishan', 1.35, 103.85], ['NS25', 'Raffles Place', 1.28, 103.85]], services: [], patterns: [['NS', '', [0, 1], [[0, 0, 600, 0]], [[0, [28800, 300, 300, 300, 300, 300, 300, 300], [0, 8]]]]] })
+  const rail = { net, midnight: now - 8 * 60 * MIN, day: { trips: [net.patterns[0].byService[0].trips] } }
+  const ride = (mode, no, from, to, a, b) => ({ ...leg(mode, no, from, to, a), to: { code: b } })
+  const both = trip(leg('walk', null, 0, 4), ride('bus', '13', 5, 12, 'A', 'B'), ride('rail', 'NS', 15, 25, 'NS17', 'NS25'))
+  const byStop = { A: { services: [{ no: '13', buses: [at(2), at(9), at(20)] }] } }
+  const [t] = liveTrips([both], byStop, now)
+  const next = nextRides(t, byStop, rail, now).map((l) => l && l.map((x) => Math.round((x.at - now) / MIN)))
+  assert.deepEqual(next, [null, [9, 20], [20, 25, 30]], 'the bus is 4 minutes late, so the train of 8:15 is gone')
+  assert.deepEqual(nextRides(t, {}, null, now), [null, [], []], 'nothing known: nothing shown')
 })

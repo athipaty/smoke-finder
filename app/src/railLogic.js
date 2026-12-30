@@ -128,6 +128,22 @@ export function nextTrains(group, now, tomorrowGroup, limit = 3) {
   return { times: tomorrowGroup.times.slice(0, 1).map((x) => ({ ...x, at: x.at + 86_400 })), tomorrow: true }
 }
 
+// When trains leave `from` that stop at `to` without changing, at `after` or
+// later: seconds into the day. On that line, or on any when it has none.
+export function trainsBetween(net, day, line, from, to, after, limit = 3) {
+  const found = []
+  net.patterns.forEach((p, n) => {
+    const k = p.stops.indexOf(from)
+    if (k < 0 || p.stops.indexOf(to, k + 1) < 0) return
+    for (const [start, profile] of day.trips[n]) {
+      const at = start + p.profiles[profile].leave[k]
+      if (at >= after) found.push({ at, line: lineOf(p.line) })
+    }
+  })
+  const own = found.filter((x) => x.line === line)
+  return [...new Set((own.length ? own : found).map((x) => x.at))].sort((a, b) => a - b).slice(0, limit)
+}
+
 // ---- Trips ----
 const CHANGE_S = 180 // from one platform to the other
 const MAX_RIDES = 4

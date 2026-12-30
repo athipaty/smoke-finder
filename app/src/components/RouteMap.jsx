@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
 import { CircleMarker, Polyline, Tooltip, useMap, useMapEvents } from 'react-leaflet'
+import { useArrivals } from '../arrivals.js'
+import { msLeft } from '../busLogic.js'
 import { lineThrough, useBusLines } from '../busLines.js'
 import { useI18n } from '../i18n/index.jsx'
+import { timeLabel } from './busKit.jsx'
 import Icon from './Icon.jsx'
 import SgMap, { PinMarker, YouMarker } from './SgMap.jsx'
 
@@ -89,11 +92,18 @@ export default function RouteMap({ no, stops, selected, position, onOpen }) {
 }
 
 // Full screen: move, zoom, and tap a stop to choose it.
-export function BigRouteMap({ no, to, stops, selected, position, onClose, onChoose }) {
+// `times`: the page's own live times of the selected stop, so they aren't asked for twice.
+export function BigRouteMap({ no, to, stops, selected, times, position, onClose, onChoose }) {
   const { t } = useI18n()
   const legs = useBusLines(no)
   const [picked, setPicked] = useState(selected)
   const stop = stops.find((s) => s.code === picked)
+  const other = useArrivals(stop && stop.code !== selected ? [stop.code] : [])
+  const { byStop, nowMs } = stop?.code === selected ? times : other
+  // The same number can pass a stop both ways: the one going where this map goes.
+  const services = (byStop[stop?.code]?.services ?? []).filter((s) => s.no === no)
+  const service = services.find((s) => s.to === stops[stops.length - 1].code) ?? services[0]
+  const next = (service?.buses ?? []).filter((b) => msLeft(b, nowMs) > -30_000)
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose()
     const before = document.body.style.overflow
@@ -130,6 +140,7 @@ export function BigRouteMap({ no, to, stops, selected, position, onClose, onChoo
               <span className="muted block text-sm font-semibold">
                 {stop.road} · {stop.code}
               </span>
+              {next.length > 0 && <span className="block font-bold tabular-nums text-go dark:text-go-dark">{t('plan.nextBus', { times: next.map((b) => timeLabel(b, nowMs, t)).join(', ') })}</span>}
             </p>
             {stop.code !== selected && (
               <button type="button" onClick={() => onChoose(stop.code)} className="btn-main shrink-0 px-4 py-3 text-sm">

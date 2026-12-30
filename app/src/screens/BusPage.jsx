@@ -306,7 +306,7 @@ export default function BusPage() {
       )}
       {big && (
         <Suspense fallback={null}>
-          <BigRouteMap no={no} to={to} stops={line} selected={code} position={position} onClose={() => navigate(-1)} onChoose={choose} />
+          <BigRouteMap no={no} to={to} stops={line} selected={code} times={{ byStop, nowMs }} position={position} onClose={() => navigate(-1)} onChoose={choose} />
         </Suspense>
       )}
     </main>

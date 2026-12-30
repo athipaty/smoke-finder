@@ -432,6 +432,11 @@ export default {
   'plan.note': "Trips from OneMap. The wait for the first bus is live when it is shown; the rest is from timetables and can change with traffic.",
   'plan.recent': "Recent",
   'plan.popular': "Popular places",
+  'plan.nextBus': "Next bus: {times}",
+  'plan.nextTrain': "Next train: {times}",
+  'plan.trainIn': "{line} train in {n} min",
+  'plan.live': "live",
+  'plan.timetable': "timetable",
   'bus.source': "Bus and train data from LTA DataMall. ~ means a timetable time, not live. Times can change.",
 
   'check.why': "Why this answer?",

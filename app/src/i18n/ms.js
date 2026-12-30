@@ -471,6 +471,11 @@ export default {
   'plan.note': "Perjalanan daripada OneMap. Masa menunggu bas pertama adalah masa nyata apabila dipaparkan; yang lain daripada jadual dan boleh berubah.",
   'plan.recent': "Terkini",
   'plan.popular': "Tempat popular",
+  'plan.nextBus': "Bas seterusnya: {times}",
+  'plan.nextTrain': "Kereta api seterusnya: {times}",
+  'plan.trainIn': "Kereta api {line} dalam {n} min",
+  'plan.live': "masa nyata",
+  'plan.timetable': "jadual waktu",
   'bus.source': "Data bas dan kereta api daripada LTA DataMall. ~ bermaksud masa mengikut jadual, bukan langsung. Masa boleh berubah.",
 
   'check.why': "Mengapa jawapan ini?",

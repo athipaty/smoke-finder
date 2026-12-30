@@ -45,7 +45,7 @@ export function useRail() {
   }, [])
   // The day's trains change once a day (at 4 am); only the clock moves on.
   const midnight = net && railDay({ services: [], patterns: [] }, nowMs).midnight
-  const days = useMemo(() => net && { today: railDay(net, midnight + 43_200_000), tomorrow: railDay(net, midnight + 43_200_000, 1) }, [net, midnight])
+  const days = useMemo(() => net && { midnight, today: railDay(net, midnight + 43_200_000), tomorrow: railDay(net, midnight + 43_200_000, 1) }, [net, midnight])
   return { net, days, failed, retry: () => setTries((n) => n + 1), now: net ? (nowMs - midnight) / 1000 : 0 }
 }
 

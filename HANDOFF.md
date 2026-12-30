@@ -144,3 +144,8 @@ Use build + preview, not the dev server, for pictures: it showed old files.
 - LTA is reported to allow 10 million calls a day; its terms page could not be opened to confirm.
   The server slows down by itself after 7 million.
 - iPhones only allow alerts after the app is added to the Home Screen.
+
+### Next times and suggestions in "Where to?"
+- Every ride of a trip shows the next three buses or trains you can still catch (`nextRides` in `planLogic.js`): buses live from `/arrivals`, trains from LTA's timetable (LTA gives no live train times). The big bus map shows the next buses of a tapped stop.
+- Suggestions: recent places, saved stops and `popularPlaces.js` before typing; stations, stops and places while typing (`places.js`, `PlacePicker.jsx`), also in the Search tab.
+- `dev-checks/plan.cjs` runs as if it is 8:10 in the morning, with a made-up train timetable.

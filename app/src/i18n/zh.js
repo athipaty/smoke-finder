@@ -471,6 +471,11 @@ export default {
   'plan.note': "路线来自OneMap。显示时，首班巴士的等候时间是实时的；其余来自时刻表，会因交通而变化。",
   'plan.recent': "最近",
   'plan.popular': "热门地点",
+  'plan.nextBus': "下一班巴士：{times}",
+  'plan.nextTrain': "下一班列车：{times}",
+  'plan.trainIn': "{line}线列车{n}分钟后开",
+  'plan.live': "实时",
+  'plan.timetable': "时刻表",
   'bus.source': "公交和地铁数据来自 LTA DataMall。~ 表示时刻表时间，并非实时。时间可能变动。",
 
   'check.why': "为什么是这个结果？",
