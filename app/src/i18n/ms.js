@@ -407,6 +407,12 @@ export default {
   'go.unknown': "Perhentian ini tidak ditemui.",
   'go.needsPosition': "Hidupkan lokasi untuk melihat bas dari tempat anda ke sana.",
   'go.note': "Bas terus sahaja. Yang dijangka sampai dahulu di atas; trafik boleh mengubahnya.",
+  'bus.list': "Senarai",
+  'bus.mapOpen': "Buka peta besar",
+  'bus.mapTap': "Ketik perhentian pada laluan",
+  'bus.seeTimes': "Lihat masa",
+  'bus.mapNote': "Garisan menyambung perhentian. Bas mengikut jalan raya.",
+  'bus.mapFailed': "Peta tidak dapat dimuatkan. Gunakan senarai dahulu.",
   'bus.source': "Data bas dan kereta api daripada LTA DataMall. ~ bermaksud masa mengikut jadual, bukan langsung. Masa boleh berubah.",
 
   'check.why': "Mengapa jawapan ini?",

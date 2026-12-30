@@ -407,6 +407,12 @@ export default {
   'go.unknown': "找不到这个车站。",
   'go.needsPosition': "请开启定位，查看从您所在位置前往的公交。",
   'go.note': "仅显示直达公交。预计最先到达的排在最前，实际视路况而定。",
+  'bus.list': "列表",
+  'bus.mapOpen': "打开大地图",
+  'bus.mapTap': "点选路线上的车站",
+  'bus.seeTimes': "查看时间",
+  'bus.mapNote': "线条连接各车站，公交实际沿道路行驶。",
+  'bus.mapFailed': "无法加载地图，请先使用列表。",
   'bus.source': "公交和地铁数据来自 LTA DataMall。~ 表示时刻表时间，并非实时。时间可能变动。",
 
   'check.why': "为什么是这个结果？",

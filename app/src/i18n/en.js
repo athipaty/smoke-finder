@@ -368,6 +368,12 @@ export default {
   'go.unknown': "This bus stop was not found.",
   'go.needsPosition': "Turn on your location to see the buses that go there from where you are.",
   'go.note': "Buses without changing. The one that should get you there first is on top; traffic can change this.",
+  'bus.list': "List",
+  'bus.mapOpen': "Open the big map",
+  'bus.mapTap': "Tap a stop on the line",
+  'bus.seeTimes': "See times",
+  'bus.mapNote': "The line joins the stops. The bus itself follows the roads.",
+  'bus.mapFailed': "The map couldn't load. Use the list for now.",
   'bus.source': "Bus and train data from LTA DataMall. ~ means a timetable time, not live. Times can change.",
 
   'check.why': "Why this answer?",

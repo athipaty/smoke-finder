@@ -32,6 +32,8 @@ RideSoon went **live on 30 December 2026** with the owner's OK, server and app.
 plan refused to build it: "Deployment rate limited, retry in 24 hours" (30 December 2026, 11:10 UTC).
 Also waiting, on the branch only and needing the owner's yes: the first bus to come is on top in every list, and
 "Double deck" in words, with the type of every coming bus on the bus page (server too: `type` in arrivals; server first).
+Also waiting for the owner's yes: "All stops" on the bus page is a map with the bus line (`components/RouteMap.jsx`),
+with the list one tap away. Straight lines between stops: LTA's route list has no road shapes.
 After that time, press Redeploy on it in Vercel, or it goes out with the next push to `main`. The code
 builds fine. Every push to GitHub, on any branch, may use up a Vercel build, so push rarely.
 
@@ -103,6 +105,7 @@ Check after step 1: `POST /api/smoke/transport/route` with `{"no":"143"}` return
 npm test                                   # 42 tests
 cd app && npm install && npx vite build && npx vite preview --port 4199 --strictPort
 node dev-checks/screens.cjs shots light en # pictures of each screen, made-up bus times (also: dark, zh ms ta th)
+node dev-checks/route-map.cjs shots light 143 09023   # the map of a bus line, real data
 node dev-checks/alert.cjs shots            # setting and cancelling an alert
 sh dev-checks/server/setup.sh ../center-kitchen-backend
 cd dev-checks/server && node t2.cjs && node t3.cjs   # bus times; routes and alerts

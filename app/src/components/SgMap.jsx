@@ -119,12 +119,12 @@ export const StopMarker = ({ position, label, selected = false, onClick }) => (
   />
 )
 
-// `cover`: pixels at the top and bottom of the map hidden under other things.
-export default function SgMap({ center, fit = [], cover = NO_COVER, className = '', children }) {
+// `options`: Leaflet's own. `cover`: pixels at the top and bottom of the map hidden under other things.
+export default function SgMap({ center, fit = [], cover = NO_COVER, className = '', options, children }) {
   const dark = usePrefersDark()
   return (
     // Pinch or double-tap to zoom, and + / - on a keyboard: no buttons needed.
-    <MapContainer center={[center.lat, center.lng]} zoom={17} minZoom={11} maxZoom={19} maxBounds={SG_BOUNDS} zoomControl={false} className={className} attributionControl>
+    <MapContainer center={[center.lat, center.lng]} zoom={17} minZoom={11} maxZoom={19} maxBounds={SG_BOUNDS} zoomControl={false} className={className} attributionControl {...options}>
       {/* No detectRetina: it lowers the layer's maxZoom by one, which left close-up maps blank. */}
       <TileLayer key={dark ? 'night' : 'day'} url={TILES(dark ? 'Night' : 'Default')} attribution={ATTRIBUTION} minZoom={11} maxZoom={19} maxNativeZoom={19} />
       <KeepSize />

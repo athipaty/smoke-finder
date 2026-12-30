@@ -79,3 +79,11 @@ div.leaflet-container .leaflet-control-attribution a {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* Names on the map of a bus line. */
+.leaflet-tooltip.route-name {
+  @apply rounded-full border-0 bg-white px-2.5 py-1 font-sans text-xs font-extrabold text-stone-900 shadow-float dark:bg-stone-900 dark:text-stone-100;
+}
+.leaflet-tooltip.route-name::before {
+  display: none;
+}

@@ -1,12 +1,23 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { transport } from '../api.js'
 import { useArrivals } from '../arrivals.js'
 import { useBusAlerts } from '../busAlerts.js'
 import { busNumbers, clock, doubtful, serviceDay } from '../busLogic.js'
-import { Away, Deck, Freshness, LOADS, Load, PinButton, coming, idleText, plainStop, timeLabel, usePins, useStops } from '../components/busKit.jsx'
+import { Away, Deck, Freshness, LOADS, Load, PinButton, coming, idleText, plainStop, timeLabel, usePins, useQuickPosition, useStops, busUrl } from '../components/busKit.jsx'
 import Icon from '../components/Icon.jsx'
+import { useGeo } from '../geo.jsx'
 import { useI18n } from '../i18n/index.jsx'
+
+// Loaded when the map comes into view. Without signal the list still works.
+function NoMap() {
+  const { t } = useI18n()
+  return <p className="card mt-2 p-4 font-semibold">{t('bus.mapFailed')}</p>
+}
+const loadMap = (pick) => lazy(() => import('../components/RouteMap.jsx').then((m) => ({ default: pick(m) }), () => ({ default: NoMap })))
+const RouteMap = loadMap((m) => m.default)
+const BigRouteMap = loadMap((m) => m.BigRouteMap)
+const MapSpace = () => <div className="card mt-2 h-[60dvh] animate-pulse" />
 
 const routes = new Map() // bus number -> directions, kept while the app is open
 const ALERT_MINUTES = [3, 5, 10]
@@ -82,12 +93,36 @@ export default function BusPage() {
   const alert = alerts.find((a) => a.stop === code && a.no === no)
   const pin = stop && { no, stop: plainStop(stop) }
 
+  const { geo } = useGeo()
+  const position = useQuickPosition(geo.coords)
+  const [asList, setAsList] = useState(false)
+  // The stops of this direction with their places, for the map.
+  const line = useMemo(() => {
+    const places = new Map((stops ?? []).map((s) => [s.code, s]))
+    return direction.map((s) => places.get(s.code)).filter(Boolean)
+  }, [stops, direction])
+  const big = Boolean(location.state?.map) && line.length > 1 // in the history, so the phone's back button closes it
+  const choose = (stopCode) => {
+    setPicked(null)
+    setNote({ busy: false, key: null })
+    navigate(busUrl(no, stopCode), { replace: true })
+    window.scrollTo({ top: 0 })
+  }
+  const mapBox = useRef(null)
+  const [mapSeen, setMapSeen] = useState(false)
+  useEffect(() => {
+    if (mapSeen || !mapBox.current) return
+    const watch = new IntersectionObserver(([e]) => e.isIntersecting && setMapSeen(true), { rootMargin: '200px' })
+    watch.observe(mapBox.current)
+    return () => watch.disconnect()
+  }, [mapSeen, directions, asList])
+
   const mark = useRef(null)
   useEffect(() => {
     // Only the list moves, so the times at the top stay in view.
     const row = mark.current
     if (row?.parentElement) row.parentElement.scrollTop = row.offsetTop - 60 // the list is what offsetTop counts from
-  }, [directions, own, picked])
+  }, [directions, own, picked, asList])
 
   const setAlert = async (minutes) => {
     setNote({ busy: true, key: null })
@@ -215,7 +250,16 @@ export default function BusPage() {
 
       {directions && (
         <section className="mt-5">
-          <h2 className="section">{t('bus.route')}</h2>
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="section">{t('bus.route')}</h2>
+            <div className="flex rounded-full bg-white p-1 shadow-card dark:bg-stone-900" role="group" aria-label={t('bus.route')}>
+              {[false, true].map((list) => (
+                <button key={String(list)} type="button" aria-pressed={asList === list} onClick={() => setAsList(list)} className={`rounded-full px-4 py-2 text-sm font-extrabold ${asList === list ? 'bg-go text-white dark:bg-go-dark dark:text-stone-950' : ''}`}>
+                  {t(list ? 'bus.list' : 'tab.map')}
+                </button>
+              ))}
+            </div>
+          </div>
           {!code && <p className="muted text-sm font-semibold">{t('bus.chooseStop')}</p>}
           {directions.length > 1 && (
             <div className="mt-2 flex gap-2" role="group">
@@ -226,19 +270,25 @@ export default function BusPage() {
               ))}
             </div>
           )}
-          <ol className="card relative mt-2 max-h-[60dvh] overflow-y-auto py-2">
+          {!asList && (
+            <div ref={mapBox}>
+              {mapSeen && line.length > 1 ? (
+                <Suspense fallback={<MapSpace />}>
+                  <RouteMap key={picked ?? own} stops={line} selected={code} position={position} onOpen={() => navigate(location.pathname + location.search, { state: { map: true } })} />
+                </Suspense>
+              ) : (
+                <MapSpace />
+              )}
+            </div>
+          )}
+          {asList && <ol className="card relative mt-2 max-h-[60dvh] overflow-y-auto py-2">
             {direction.map((s, i) => {
               const on = s.code === code
               return (
                 <li key={`${s.code}/${i}`} ref={on ? mark : null}>
                   <button
                     type="button"
-                    onClick={() => {
-                      setPicked(null)
-                      setNote({ busy: false, key: null })
-                      setParams({ no, stop: s.code }, { replace: true })
-                      window.scrollTo({ top: 0 })
-                    }}
+                    onClick={() => choose(s.code)}
                     aria-current={on ? 'true' : undefined}
                     className={`relative flex w-full items-center gap-3 py-2.5 pl-4 pr-3 text-left active:opacity-70 ${on ? 'bg-go-tint dark:bg-go-deep' : ''}`}
                   >
@@ -251,8 +301,13 @@ export default function BusPage() {
                 </li>
               )
             })}
-          </ol>
+          </ol>}
         </section>
+      )}
+      {big && (
+        <Suspense fallback={null}>
+          <BigRouteMap no={no} to={to} stops={line} selected={code} position={position} onClose={() => navigate(-1)} onChoose={choose} />
+        </Suspense>
       )}
     </main>
   )
