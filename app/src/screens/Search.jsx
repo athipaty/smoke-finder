@@ -2,9 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { searchStops } from '../busLogic.js'
 import { BusBoard, Screen, busUrl, usePins, useQuickPosition, useSavedStops, useStops } from '../components/busKit.jsx'
+import { StationRow, stationUrl } from '../components/railKit.jsx'
 import Icon from '../components/Icon.jsx'
 import { useGeo } from '../geo.jsx'
 import { useI18n } from '../i18n/index.jsx'
+import { searchStations } from '../railLogic.js'
+import { loadNetwork } from '../railNetwork.js'
 
 let lastQuery = '' // still there after looking at a result
 
@@ -26,9 +29,19 @@ export default function Search() {
     if (!query) input.current?.focus()
   }, [])
 
+  const [stations, setStations] = useState([])
+  useEffect(() => {
+    loadNetwork().then(
+      (net) => setStations(net.stations),
+      () => {}, // the bus stops can still be searched
+    )
+  }, [])
+
   const text = query.trim()
   const bus = /^(\d{1,3}[a-z]{0,2}|nr\d[a-z]?|ct\d{1,2})$/i.test(text) ? text.toUpperCase() : null
   const found = useMemo(() => (stops && text ? searchStops(stops, text, position) : []), [stops, text, position])
+
+  const trains = useMemo(() => (text.length > 1 ? searchStations(stations, text, 3) : []), [stations, text])
 
   return (
     <Screen title={t('tab.search')}>
@@ -82,7 +95,14 @@ export default function Search() {
           {t('bus.stopsFailed')}
         </button>
       )}
-      {text && stops && !found.length && !bus && <p className="muted mt-5 font-semibold">{t('bus.noResult')}</p>}
+      {trains.length > 0 && (
+        <ul className="card mt-3 overflow-hidden">
+          {trains.map((s) => (
+            <StationRow key={s.i} station={s} to={stationUrl(s)} />
+          ))}
+        </ul>
+      )}
+      {text && stops && !found.length && !trains.length && !bus && <p className="muted mt-5 font-semibold">{t('bus.noResult')}</p>}
       {found.length > 0 && <BusBoard id="search" key={text} sections={[{ stops: found }]} position={position} nameOf={nameOf} autoOpen={found.length === 1} saved={saved} pins={pins} />}
     </Screen>
   )

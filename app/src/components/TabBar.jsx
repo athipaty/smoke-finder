@@ -4,7 +4,8 @@ import Icon from './Icon.jsx'
 
 const TABS = [
   { to: '/', label: 'tab.nearby', icon: 'bus', end: true },
-  { to: '/my', label: 'bus.mine', icon: 'pushpin' },
+  { to: '/mrt', label: 'tab.mrt', icon: 'train' },
+  { to: '/my', label: 'tab.my', icon: 'pushpin' },
   { to: '/stops', label: 'tab.map', icon: 'map' },
   { to: '/search', label: 'tab.search', icon: 'search' },
 ]

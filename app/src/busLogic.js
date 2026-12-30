@@ -102,11 +102,13 @@ const minutesOf = (t) => {
   return m < 240 ? m + 1440 : m // 00:15 belongs to the evening before
 }
 
+export const serviceDate = (nowMs) => new Date(nowMs + 4 * 3_600_000).toISOString().slice(0, 10)
+
 // Which timetable applies (0 weekdays, 1 Saturday, 2 Sunday and holidays) and
 // the minutes into that day. A service day runs from 4 am to 4 am.
 export function serviceDay(nowMs) {
   const d = new Date(nowMs + 4 * 3_600_000) // Singapore time, 4 hours back
-  const date = d.toISOString().slice(0, 10)
+  const date = serviceDate(nowMs)
   const holiday = FIXED_HOLIDAYS.includes(date.slice(5)) || HOLIDAYS.includes(date)
   return { index: holiday || d.getUTCDay() === 0 ? 2 : d.getUTCDay() === 6 ? 1 : 0, minutes: d.getUTCHours() * 60 + d.getUTCMinutes() + 240 }
 }

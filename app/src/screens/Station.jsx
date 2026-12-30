@@ -1,0 +1,86 @@
+import { useMemo } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { clock, stopsNear } from '../busLogic.js'
+import { BusBoard, Screen, usePins, useSavedStops, useStops } from '../components/busKit.jsx'
+import { Badge, NextTrains, RailWait, StationNow, TrainStatus, tripUrl, useRail, useRailStatus } from '../components/railKit.jsx'
+import Icon from '../components/Icon.jsx'
+import { useI18n } from '../i18n/index.jsx'
+import { departures, hhmm, liftsAt } from '../railLogic.js'
+
+const BUS_STOPS_M = 350
+
+// One station: how crowded, the next trains, the first and last ones, lifts, buses.
+export default function Station() {
+  const [params] = useSearchParams()
+  const navigate = useNavigate()
+  const { t, lang } = useI18n()
+  const rail = useRail()
+  const status = useRailStatus()
+  const { stops, nameOf } = useStops()
+  const saved = useSavedStops()
+  const pins = usePins()
+  const { net, days } = rail
+  const station = net?.byCode.get(params.get('code'))
+  const groups = useMemo(() => (station ? departures(net, days.today, station.i) : []), [net, days, station])
+  const buses = useMemo(() => (stops && station ? stopsNear(stops, station, BUS_STOPS_M, 4) : []), [stops, station])
+  const lifts = station ? liftsAt(station, status?.lifts) : []
+
+  return (
+    <Screen title={station?.name ?? t('tab.mrt')}>
+      <button type="button" onClick={() => (history.state?.idx > 0 ? navigate(-1) : navigate('/mrt'))} className="link py-2 text-left">
+        {t('common.back')}
+      </button>
+      {!net && <RailWait rail={rail} />}
+      {net && !station && <p className="muted mt-3 font-semibold">{t('rail.unknown')}</p>}
+      {station && (
+        <>
+          <StationNow station={station} status={status} />
+          {status?.trains?.disrupted && <TrainStatus status={status} />}
+          <Link to={tripUrl(station)} className="btn-main mt-4">
+            <Icon name="directions" />
+            {t('rail.go')}
+          </Link>
+          <h2 className="section mt-6">{t('rail.next')}</h2>
+          <div className="card mt-2 overflow-hidden">
+            <NextTrains rail={rail} station={station} />
+          </div>
+          <p className="muted mt-2 text-sm">{t('rail.note')}</p>
+          {lifts.length > 0 && (
+            <section className="mt-5 rounded-3xl bg-maybe-tint px-4 py-3 text-sm text-maybe dark:bg-maybe-deep dark:text-maybe-dark">
+              <h2 className="font-bold">{t('rail.lift')}</h2>
+              {lifts.map((l, i) => (
+                <p key={i} className="mt-1 font-semibold" lang="en">
+                  {l}
+                </p>
+              ))}
+            </section>
+          )}
+          {groups.length > 0 && (
+            <>
+              <h2 className="section mt-6">{t('rail.firstLast')}</h2>
+              <ul className="card mt-2 overflow-hidden">
+                {groups.map((g) => {
+                  const last = g.times[g.times.length - 1]
+                  return (
+                    <li key={`${g.line}/${g.next}`} className="flex items-center gap-2.5 border-t border-stone-100 px-4 py-2.5 first:border-t-0 dark:border-stone-800">
+                      <Badge line={g.line} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate font-bold leading-snug">{t('bus.to', { place: g.towards })}</span>
+                        <span className="block text-sm font-semibold tabular-nums leading-snug">
+                          {clock(hhmm(g.times[0].at), lang)} – {clock(hhmm(last.at), lang)}
+                        </span>
+                        {/* The last train often stops short of the end of the line. */}
+                        {last.to !== g.towards && <span className="block text-sm font-semibold leading-snug text-maybe dark:text-maybe-dark">{t('rail.lastTo', { place: last.to })}</span>}
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </>
+          )}
+          {buses.length > 0 && <BusBoard id={`station/${station.codes[0]}`} sections={[{ title: t('rail.buses'), stops: buses }]} position={station} nameOf={nameOf} autoOpen={false} saved={saved} pins={pins} />}
+        </>
+      )}
+    </Screen>
+  )
+}

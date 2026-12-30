@@ -46,6 +46,9 @@ Both on branch `claude/elegant-darwin-ccnxe1`. Live app: https://smoke-finder-ei
   "Tell me 3 / 5 / 10 min before" (one notification, works with the phone locked).
 - **Buses to** `/go?to=22222`: buses from near you straight to a stop, first to arrive on top. Opened from
   a stop's card or the saved-stop buttons on Nearby. Without changing bus only.
+- **MRT** `/mrt`, `/mrt/station?code=EW24`, `/mrt/trip?to=EW14&from=NS16` (built, **not live yet**): stations
+  near you, next trains, first and last trains, crowds, lifts under repair, disruptions, and trips with
+  up to 3 changes, with the last train that still gets there. Train times are LTA's timetable, not live.
 - **Settings** `/settings`: language, MRT/LRT status, report a problem, privacy, add to home screen.
 - Honest times: how old they are, "timetable only", "still far away, may come later", last bus warning.
 - Five languages (en, zh, ms, ta, th), light and dark. Chinese, Malay, Tamil and Thai were not
@@ -57,6 +60,9 @@ Both on branch `claude/elegant-darwin-ccnxe1`. Live app: https://smoke-finder-ei
 
 - Everyone looking at a stop shares one LTA answer for 20 seconds, with at most 40 LTA calls at once.
 - The stop list is saved on the phone; routes and stops are saved in MongoDB and refreshed daily.
+- The train timetable (LTA's `GTFSScheduleTrain`) is fetched once every 2 days, packed by the server and
+  kept on the phone, which works out next trains and trips itself. Crowds: one LTA call per line every
+  5 minutes for everyone; lifts every 30 minutes; both only while somebody is looking.
 - If LTA fails, the last times stay for 3 minutes, marked with their age.
 - Local test: 20,000 requests over 200 stops made 199 LTA calls with no failures, about 4,000 a second.
   Render's own speed was not measured.
@@ -69,11 +75,15 @@ Both on branch `claude/elegant-darwin-ccnxe1`. Live app: https://smoke-finder-ei
    not checked. It is in `app/src/appName.js`, `app/index.html`, `app/public/manifest.webmanifest`,
    `app/public/sw.js`, and the picture made by `dev-checks/icons.cjs`. The web address is still
    smoke-finder-eight.vercel.app; changing it is for the owner to decide, in Vercel.
-3. MRT, when the owner says so.
+3. **MRT is built but not live.** It was tested only with a made-up timetable: LTA can't be reached from the
+   work container. After the server deploy, before the app, look at the real answers of
+   `/api/smoke/transport/rail/network` (about 140 MRT and 40 LRT stations, right names, no station twice,
+   lines NS EW NE CC DT TE BP SK PG) and `/api/smoke/transport/rail/status` (crowd and lifts not null).
+   If wrong, fix `routes/smoke/rail.js` first.
 4. Then check on a real Android phone: location, a real alert with the phone locked, and times
    against a real bus stop. Alerts were only tested with pretend buses and a pretend phone.
 
-Later, when the owner says so: MRT. Other ideas: trips with a change of bus, crowding by time of day.
+Other ideas: trips with a change of bus, crowding by time of day.
 
 ### Going live (only after the owner says yes)
 
@@ -91,21 +101,24 @@ Check after step 1: `POST /api/smoke/transport/route` with `{"no":"143"}` return
 ## Where the code is
 
 - App, `app/src/`: `App.jsx` (addresses), `components/busKit.jsx` (rows, stop cards, pins),
+  `components/railKit.jsx`, `railLogic.js` (trains and trips, no screen code), `railNetwork.js`,
   `busLogic.js` (rules, no screen code), `busStops.js`, `arrivals.js`, `busAlerts.js`,
-  `screens/{Nearby,Go,MyBuses,StopsMap,Search,BusPage,Settings}.jsx`.
-- Server, `routes/smoke/`: `lta.js` (all LTA calls), `transport.js` (addresses), `busAlerts.js`
+  `screens/{Nearby,Go,MyBuses,StopsMap,Search,BusPage,Settings,Mrt,Station,Trip}.jsx`.
+- Server, `routes/smoke/`: `lta.js` (all LTA calls), `rail.js` (MRT), `transport.js` (addresses), `busAlerts.js`
   (watches buses, sends alerts), `models/smoke/SmokeBusAlert.js`.
 
 ## Checks
 
 ```sh
-npm test                                   # 42 tests
+npm test                                   # 49 tests
 cd app && npm install && npx vite build && npx vite preview --port 4199 --strictPort
 node dev-checks/screens.cjs shots light en # pictures of each screen, made-up bus times (also: dark, zh ms ta th)
 node dev-checks/route-map.cjs shots light 143 09023   # the map of a bus line, real data
 node dev-checks/alert.cjs shots            # setting and cancelling an alert
 sh dev-checks/server/setup.sh ../center-kitchen-backend
 cd dev-checks/server && node t2.cjs && node t3.cjs   # bus times; routes and alerts
+node t4.cjs && node trips.mjs             # MRT, with a made-up timetable; trips against every train
+node ../rail.cjs shots light en           # pictures of the MRT screens (last word: width, 320)
 node srv.cjs & node load.cjs               # many users at once
 ```
 
@@ -114,7 +127,7 @@ Use build + preview, not the dev server, for pictures: it showed old files.
 ## Good to know
 
 - Public holidays run on Sunday times. The list is in `app/src/busLogic.js`; 2028 must be added.
-  17 May, 20 May and 28 October 2027 were not confirmed from an official page.
+  The 2027 dates match the list published on data.gov.sg.
 - LTA writes express buses with a small e ("14e"); `busNumbers` in `busLogic.js` handles both.
 - New text needs all five language files, or a test fails.
 - `app/src/screens/Privacy.jsx` must match what the app really does.

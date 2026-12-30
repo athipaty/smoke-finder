@@ -11,7 +11,7 @@ const SECTIONS = [
     title: 'What this app does',
     icon: '🧭',
     body: [
-      'RideSoon shows live bus times in Singapore, from the Land Transport Authority (LTA). Times are estimates and can be wrong: buses can be late, early or not come. We are not responsible for a missed bus.',
+      'RideSoon shows live bus times in Singapore, from the Land Transport Authority (LTA), and MRT and LRT trips from its timetable. Times are estimates and can be wrong: buses and trains can be late, early or not come. We are not responsible for a missed bus or train. Train trips and the stations near you are worked out on your phone; your location is not sent for them.',
       'It also has an older part, Smoke Finder SG. It helps adults in Singapore follow the smoking rules set by the National Environment Agency (NEA): it tells you whether the place you are standing is a no-smoking place, and shows legal places nearby.',
       'Answers are guidance only, worked out from open map data and NEA information. They can be wrong or out of date. Always follow signs on site and NEA rules. We are not responsible for fines or other consequences of relying on the app.',
       'The Smoke Finder part is for people aged 21 and over.',
