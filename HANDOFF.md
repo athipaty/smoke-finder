@@ -27,7 +27,11 @@ personal details here.
 ## Where things stand
 
 RideSoon went **live on 30 December 2026** with the owner's OK, server and app.
-`main` and the branch are the same in both repositories.
+
+**Not live yet:** `6dc3601` (the bus page's stop list scrolls to your stop) is on `main`, but Vercel's free
+plan refused to build it: "Deployment rate limited, retry in 24 hours" (30 December 2026, 11:10 UTC).
+After that time, press Redeploy on it in Vercel, or it goes out with the next push to `main`. The code
+builds fine. Every push to GitHub, on any branch, may use up a Vercel build, so push rarely.
 
 Both on branch `claude/elegant-darwin-ccnxe1`. Live app: https://smoke-finder-eight.vercel.app
 
