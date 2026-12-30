@@ -158,3 +158,4 @@ Use build + preview, not the dev server, for pictures: it showed old files.
 - OneMap names trains that no longer run late at night. `nextRides`/`trainsGone` check every train with LTA's timetable; such trips go last with a warning.
 - LTA cuts the Circle Line loop in pieces at Promenade and Prince Edward Road ("Clockwise"/"Anticlockwise"); the train goes on. See `goesOn` in `railLogic.js`.
 - MRT, "Where to?", exits and road lines went live on 30 Dec 2026.
+- Vercel's free plan allows a limited number of builds a day. `vercel.json` skips builds for `claude/**` branches, so only `main` uses them.
