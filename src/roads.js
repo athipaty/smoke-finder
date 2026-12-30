@@ -10,7 +10,7 @@ const YES = /^(yes|designated|permissive|official)$/
 const PRIVATE_COST = 3 // bus interchanges are often marked private; a last resort elsewhere
 const U_TURN_M = 500
 const NEAR_M = 60 // a stop is at most this far from its road
-const MAX_PLACES = 10 // on how many bits of road one stop may lie
+const MAX_PLACES = 16 // on how many roads one stop may lie, each direction counted
 const WRONG_SIDE_M = 80 // people drive on the left, so a stop is on the left of the bus
 const GRID_M = 100
 
@@ -34,7 +34,7 @@ export function buildRoads(elements) {
   const nodes = new Map() // OSM id -> index
   const xs = []
   const ys = []
-  const edges = [] // { from, to, len, cost, way, back }: one bit of road, one direction
+  const edges = [] // { from, to, len, cost, way, ahead, back }: one bit of road, one direction
   const seen = new Set()
   for (const w of elements) {
     if (w.type !== 'way' || !w.nodes || !w.geometry || seen.has(w.id)) continue
@@ -55,8 +55,8 @@ export function buildRoads(elements) {
       const len = Math.hypot(xs[b] - xs[a], ys[b] - ys[a])
       if (a === b) continue
       const at = edges.length
-      if (road.ahead) edges.push({ from: a, to: b, len, cost: len * road.factor, way: w.id, back: road.back ? at + 1 : -1 })
-      if (road.back) edges.push({ from: b, to: a, len, cost: len * road.factor, way: w.id, back: road.ahead ? at : -1 })
+      if (road.ahead) edges.push({ from: a, to: b, len, cost: len * road.factor, way: w.id, ahead: true, back: road.back ? at + 1 : -1 })
+      if (road.back) edges.push({ from: b, to: a, len, cost: len * road.factor, way: w.id, ahead: false, back: road.ahead ? at : -1 })
     }
   }
   const out = xs.map(() => [])
@@ -88,7 +88,7 @@ function placesOf(roads, stop) {
   const found = new Set()
   const [gx, gy] = [Math.floor(x / GRID_M), Math.floor(y / GRID_M)]
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const e of grid.get(`${gx + i},${gy + j}`) ?? []) found.add(e)
-  const places = []
+  const places = new Map() // the nearest bit of each road, so a junction full of short bits hides none
   for (const i of found) {
     const e = edges[i]
     const [dx, dy] = [xs[e.to] - xs[e.from], ys[e.to] - ys[e.from]]
@@ -97,9 +97,11 @@ function placesOf(roads, stop) {
     const d = Math.hypot(px, py)
     if (d > NEAR_M) continue
     const right = dx * py - dy * px < 0 && d > 3
-    places.push({ edge: i, t, cost: d * 3 + (right ? WRONG_SIDE_M : 0) + (e.cost / e.len > 1.5 ? 20 : 0) })
+    const place = { edge: i, t, cost: d * 3 + (right ? WRONG_SIDE_M : 0) + (e.cost / e.len > 1.5 ? 20 : 0) }
+    const road = `${e.way}/${e.ahead}`
+    if (!places.has(road) || place.cost < places.get(road).cost) places.set(road, place)
   }
-  return places.sort((a, b) => a.cost - b.cost).slice(0, MAX_PLACES)
+  return [...places.values()].sort((a, b) => a.cost - b.cost).slice(0, MAX_PLACES)
 }
 
 // A small heap of [distance, edge].

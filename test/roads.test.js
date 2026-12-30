@@ -39,3 +39,11 @@ test('lines get shorter to store and stay in place', () => {
   const p = [[1.35123, 103.84871], [1.34, 103.85], [1.36001, 103.8]]
   assert.deepEqual(decodePolyline(encodePolyline(p)), p)
 })
+
+test('at a junction full of short bits the right road is still found', () => {
+  // A slip road of 20 bits next to the stop, leading away; the bus goes straight on.
+  const extra = {}
+  const ids = Array.from({ length: 21 }, (_, i) => ((extra[100 + i] = [190 + i, 7]), 100 + i))
+  Object.assign(at, extra, { 121: [300, -400] })
+  assert.deepEqual(metres([...square(), way(5, [...ids, 121], { oneway: 'yes' })], A, B), [400])
+})
