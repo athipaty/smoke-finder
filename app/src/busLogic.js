@@ -73,6 +73,11 @@ export function busNumbers(typed) {
 // ---- Times ----
 export const msLeft = (bus, nowMs) => new Date(bus.at).getTime() - nowMs
 
+// When a service's next bus comes; numbers with nothing coming go last. The time
+// itself, not the minutes left, so rows only move when the times really change.
+export const nextAt = (service) => (service?.buses?.length ? new Date(service.buses[0].at).getTime() : Infinity)
+export const soonestFirst = (services) => [...services].sort((a, b) => (nextAt(a) === nextAt(b) ? 0 : nextAt(a) - nextAt(b)))
+
 // Asks often only when a bus is close, and less and less while it fails. A
 // little chance in it keeps many phones from asking at the same moment.
 export function nextPollMs(services, nowMs, failures = 0, random = Math.random()) {

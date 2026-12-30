@@ -350,6 +350,8 @@ export default {
   'bus.to': "ไป {place}",
   'bus.away': "ห่าง {d}",
   'bus.double': "รถสองชั้น",
+  'bus.single': "รถชั้นเดียว",
+  'bus.bendy': "รถพ่วงยาว",
   'bus.timetable': "ตามตารางเท่านั้น ไม่ใช่เวลาจริง",
   'bus.doubt': "ยังอยู่ไกล อาจมาช้ากว่านี้",
   'tab.map': "แผนที่",

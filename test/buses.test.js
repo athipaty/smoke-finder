@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { arriveIn, bestRides, busNumbers, clock, doubtful, nextPollMs, searchStops, serviceDay, serviceToday, stopsNear, toStops } from '../app/src/busLogic.js'
+import { arriveIn, bestRides, busNumbers, clock, doubtful, nextPollMs, searchStops, serviceDay, serviceToday, soonestFirst, stopsNear, toStops } from '../app/src/busLogic.js'
 
 const stops = toStops([
   ['09023', 'Opp Orchard Stn/ION', 'Orchard Turn', 1.30323, 103.83254],
@@ -96,4 +96,11 @@ test('express buses are found however the e is typed', () => {
   assert.deepEqual(busNumbers('14E'), ['14E', '14e'])
   assert.deepEqual(busNumbers('2a'), ['2a', '2A'])
   assert.deepEqual(busNumbers('143'), ['143'])
+})
+
+test('the bus that comes first is on top, and those not coming are last', () => {
+  const s = (no, ...at) => ({ no, buses: at.map((t) => ({ at: `2026-12-30T${t}:00+08:00` })) })
+  const list = [s('7'), s('124', '18:20', '18:22'), s('14'), s('143', '18:05', '18:40'), s('65', '18:20')]
+  assert.deepEqual(soonestFirst(list).map((x) => x.no), ['143', '124', '65', '7', '14'])
+  assert.equal(list[0].no, '7') // the list itself is left alone
 })

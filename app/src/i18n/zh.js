@@ -350,6 +350,8 @@ export default {
   'bus.to': "开往 {place}",
   'bus.away': "距离 {d}",
   'bus.double': "双层巴士",
+  'bus.single': "单层巴士",
+  'bus.bendy': "铰接长巴士",
   'bus.timetable': "仅为时刻表时间，非实时",
   'bus.doubt': "车还很远，可能会晚到",
   'tab.map': "地图",

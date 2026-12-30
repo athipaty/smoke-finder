@@ -4,7 +4,7 @@ import { transport } from '../api.js'
 import { useArrivals } from '../arrivals.js'
 import { useBusAlerts } from '../busAlerts.js'
 import { busNumbers, clock, doubtful, serviceDay } from '../busLogic.js'
-import { Away, DoubleDecker, Freshness, LOADS, Load, PinButton, coming, idleText, plainStop, timeLabel, usePins, useStops } from '../components/busKit.jsx'
+import { Away, Deck, Freshness, LOADS, Load, PinButton, coming, idleText, plainStop, timeLabel, usePins, useStops } from '../components/busKit.jsx'
 import Icon from '../components/Icon.jsx'
 import { useI18n } from '../i18n/index.jsx'
 
@@ -140,16 +140,24 @@ export default function BusPage() {
             </h2>
             {next ? (
               <>
-                <div className="mt-2 flex items-end justify-between gap-3">
-                  <p className={`text-5xl font-black tabular-nums tracking-tight ${doubtful(next, nowMs) || !next.live ? 'text-maybe dark:text-maybe-dark' : 'text-go dark:text-go-dark'}`}>{timeLabel(next, nowMs, t)}</p>
-                  {later.length > 0 && <p className="muted pb-1 text-right text-lg font-bold tabular-nums">{later.map((b) => timeLabel(b, nowMs, t)).join(' · ')}</p>}
-                </div>
+                <p className={`mt-2 text-5xl font-black tabular-nums tracking-tight ${doubtful(next, nowMs) || !next.live ? 'text-maybe dark:text-maybe-dark' : 'text-go dark:text-go-dark'}`}>{timeLabel(next, nowMs, t)}</p>
                 <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
                   {LOADS[next.load] && <Load load={next.load} />}
                   {next.m != null && <Away m={next.m} />}
-                  {next.dd && <DoubleDecker />}
+                  <Deck bus={next} />
                 </div>
                 {(doubtful(next, nowMs) || !next.live) && <p className="mt-1 text-sm font-semibold text-maybe dark:text-maybe-dark">{t(next.live ? 'bus.doubt' : 'bus.timetable')}</p>}
+                {later.length > 0 && (
+                  <ul className="mt-3 border-t border-stone-100 dark:border-stone-800">
+                    {later.map((b) => (
+                      <li key={b.at} className="flex flex-wrap items-center gap-x-3 border-b border-stone-100 py-2 dark:border-stone-800">
+                        <span className={`min-w-[4.5rem] text-lg font-extrabold tabular-nums ${b.live ? '' : 'text-maybe dark:text-maybe-dark'}`}>{timeLabel(b, nowMs, t)}</span>
+                        {LOADS[b.load] && <Load load={b.load} />}
+                        <Deck bus={b} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </>
             ) : (
               <p className="muted mt-2 text-lg font-bold">{times ? idleText(known, nowMs, t, lang) : failed ? t(`bus.${failed}`) : t('bus.loading')}</p>

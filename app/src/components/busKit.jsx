@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { transport } from '../api.js'
 import { useArrivals } from '../arrivals.js'
-import { clock, doubtful, msLeft, serviceToday } from '../busLogic.js'
+import { clock, doubtful, msLeft, nextAt, serviceToday, soonestFirst } from '../busLogic.js'
 import { loadStops } from '../busStops.js'
 import { distanceText, metresBetween } from '../format.js'
 import { useI18n } from '../i18n/index.jsx'
@@ -15,6 +15,7 @@ const MAX_PINS = 10
 const MAX_SAVED = 30
 const GONE_MS = 30_000 // a bus stays listed this long after its time
 const OLD_S = 75 // from here on the age of the times is a warning
+const FAR_M = 1000 // pinned buses at stops further than this come after the others
 const LAST_SOON_MIN = 60 // "last bus" is said this long before it
 
 function readList(key) {
@@ -176,10 +177,7 @@ export function BusRow({ service, no, stop, place, nowMs, pinned, onPin, status,
       <Link to={busUrl(no, stop.code)} className="flex min-w-0 flex-1 items-center gap-2.5 py-2 pl-3 active:opacity-70">
         <span className="flex h-11 w-[3.75rem] shrink-0 items-center justify-center rounded-xl bg-go text-lg font-black tabular-nums text-white dark:bg-go-deep dark:text-go-dark">{no}</span>
         <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-1.5 leading-snug">
-            <span className="truncate font-bold">{place}</span>
-            {next?.dd && <DoubleDecker />}
-          </span>
+          <span className="block truncate font-bold leading-snug">{place}</span>
           {detail && <span className="block text-sm font-semibold leading-snug">{detail}</span>}
           {next ? (
             <>
@@ -187,6 +185,8 @@ export function BusRow({ service, no, stop, place, nowMs, pinned, onPin, status,
                 {LOADS[next.load] && <Load load={next.load} />}
                 {/* Where the bus really is: the best proof that it's coming. */}
                 {next.m != null && !doubt && <Away m={next.m} />}
+                {/* Only the double-deckers here, so they stand out; the bus's page names every type. */}
+                {(next.type === 'DD' || next.dd) && <Deck bus={next} />}
               </span>
               {(doubt || !next.live) && <span className="block text-sm font-semibold leading-snug text-maybe dark:text-maybe-dark">{t(doubt ? 'bus.doubt' : 'bus.timetable')}</span>}
               {lastSoon && <span className="block text-sm font-bold leading-snug text-stop dark:text-stop-dark">{t('bus.lastAt', { time: clock(day.last, lang) })}</span>}
@@ -233,19 +233,28 @@ export function PinButton({ no, name, pinned, onClick }) {
   )
 }
 
-export function DoubleDecker() {
+// Single deck, double deck or bendy, as LTA says; nothing when it doesn't.
+const DECKS = { SD: 'bus.single', DD: 'bus.double', BD: 'bus.bendy' }
+export function Deck({ bus }) {
   const { t } = useI18n()
+  const type = bus.type ?? (bus.dd ? 'DD' : null)
+  if (!DECKS[type]) return null
   return (
-    <svg viewBox="0 0 20 20" className="muted h-4 w-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.700" strokeLinejoin="round" role="img" aria-label={t('bus.double')}>
-      <title>{t('bus.double')}</title>
-      <path d="M4 16.500V3.500h12v13zM4 10h12M4 6.800h12M6.500 16.500V18m7-1.500V18" />
-    </svg>
+    <span className={`flex items-center gap-1 whitespace-nowrap text-sm font-bold ${type === 'DD' ? 'text-sky-800 dark:text-sky-300' : 'muted'}`}>
+      {type === 'DD' && (
+        // A bus from the side, with two rows of windows.
+        <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="currentColor" aria-hidden="true">
+          <path fillRule="evenodd" d="M4 3h16a2 2 0 0 1 2 2v13a1 1 0 0 1-1 1h-1.200a2.500 2.500 0 0 1-4.600 0H8.800a2.500 2.500 0 0 1-4.600 0H3a1 1 0 0 1-1-1V5a2 2 0 0 1 2-2zm0 2.500V9h4V5.500zm6 0V9h4V5.500zm6 0V9h4V5.500zM4 11.500V15h4v-3.500zm6 0V15h4v-3.500zm6 0V15h4v-3.500z" />
+        </svg>
+      )}
+      {t(DECKS[type])}
+    </span>
   )
 }
 
 export function StopCard({ stop, open, onToggle, saved, onSave, times, failed, nowMs, nameOf, pins }) {
   const { t } = useI18n()
-  const services = coming(times?.services, nowMs)
+  const services = soonestFirst(coming(times?.services, nowMs))
   const idle = (times?.services ?? []).filter((s) => !services.some((x) => x.no === s.no))
   return (
     <li className="card overflow-hidden">
@@ -352,6 +361,15 @@ export function BusBoard({ id, buses = [], sections, position, nameOf, autoOpen 
   const shown = open.filter((code) => all.some((s) => s.code === code))
   const { byStop, failed, nowMs, ageS } = useArrivals([...buses.map((p) => p.stop.code), ...shown])
   const heading = 'section mt-5'
+  // The one that comes first on top, but not above those at stops you can walk to.
+  const isFar = (p) => (position && metresBetween(position, p.stop) > FAR_M ? 1 : 0)
+  const rows = buses
+    .map((p) => {
+      const times = byStop[p.stop.code]
+      const live = coming(times?.services, nowMs).find((s) => s.no === p.no)
+      return { p, times, service: live ?? { ...times?.services.find((s) => s.no === p.no), buses: [] } }
+    })
+    .sort((a, b) => isFar(a.p) - isFar(b.p) || (nextAt(a.service) === nextAt(b.service) ? 0 : nextAt(a.service) - nextAt(b.service)))
 
   return (
     <>
@@ -360,10 +378,7 @@ export function BusBoard({ id, buses = [], sections, position, nameOf, autoOpen 
         <section>
           <h2 className={heading}>{t('bus.mine')}</h2>
           <ul className="card mt-2 overflow-hidden">
-            {buses.map((p) => {
-              const times = byStop[p.stop.code]
-              const live = coming(times?.services, nowMs).find((s) => s.no === p.no)
-              const service = live ?? { ...times?.services.find((s) => s.no === p.no), buses: [] }
+            {rows.map(({ p, times, service }) => {
               return (
                 <BusRow key={pinId(p)} no={p.no} service={service} stop={p.stop} place={p.stop.name} nowMs={nowMs} pinned onPin={() => pins.toggle(p)} status={times ? undefined : failed ? t('bus.noTime') : t('bus.loading')} />
               )

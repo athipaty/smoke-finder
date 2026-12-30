@@ -350,6 +350,8 @@ export default {
   'bus.to': "Ke {place}",
   'bus.away': "{d} lagi",
   'bus.double': "Dua tingkat",
+  'bus.single': "Satu tingkat",
+  'bus.bendy': "Bas panjang",
   'bus.timetable': "Ikut jadual sahaja, bukan langsung",
   'bus.doubt': "Masih jauh, mungkin lewat",
   'tab.map': "Peta",
