@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { fetchNearby, fetchRoutes } from '../api.js'
+import { fetchNearby, fetchRoutes, transport } from '../api.js'
 import { directionsUrl, distanceText, savedAtText, spotTitle } from '../format.js'
-import { ROUTED, bestSpot, loadNeeds, loadShelteredChoice, saveNearby, savedNearby, spotKey, subtitle, toSpots, withRoutes } from '../spots.js'
+import { ROUTED, awayFromStops, bestSpot, loadNeeds, loadShelteredChoice, saveNearby, savedNearby, spotKey, subtitle, toSpots, withRoutes } from '../spots.js'
 import { useI18n } from '../i18n/index.jsx'
 import { COLOURS } from '../colours.js'
 
@@ -10,7 +10,8 @@ import { COLOURS } from '../colours.js'
 // settle: the card must not change under someone's thumb.
 const ROUTES_WAIT_MS = 2000
 
-async function findNearest(from) {
+async function findNearest(from, inOrchardZone) {
+  const stopsPromise = transport.stops(from).then((r) => r.stops, () => null)
   let nearby
   let offlineAt = null
   try {
@@ -22,7 +23,9 @@ async function findNearest(from) {
     nearby = saved.nearby
     offlineAt = saved.at
   }
-  let spots = toSpots(nearby)
+  let spots = awayFromStops(toSpots(nearby), offlineAt ? null : await stopsPromise)
+  // In the Orchard Road zone only designated areas are legal, so suggest one of those.
+  if (inOrchardZone && spots.some((s) => s.kind === 'dsa')) spots = spots.filter((s) => s.kind === 'dsa')
   if (!offlineAt && spots.length) {
     const nearest = spots.slice(0, ROUTED)
     const answer = await Promise.race([
@@ -41,19 +44,19 @@ async function findNearest(from) {
 
 // Shown with a "not allowed" or "not sure" answer: the nearest legal place, with
 // directions one tap away. `from` is the position that was checked.
-export default function NearestSpot({ from }) {
+export default function NearestSpot({ from, inOrchardZone }) {
   const { t, lang } = useI18n()
   const [state, setState] = useState({ status: 'loading' })
 
   useEffect(() => {
     let cancelled = false
-    findNearest(from)
+    findNearest(from, inOrchardZone)
       .then((found) => !cancelled && setState({ status: 'done', ...found }))
       .catch(() => !cancelled && setState({ status: 'failed' }))
     return () => {
       cancelled = true
     }
-  }, [from])
+  }, [from, inOrchardZone])
 
   if (state.status === 'loading') {
     return (

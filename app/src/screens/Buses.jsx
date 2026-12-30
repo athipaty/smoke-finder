@@ -4,7 +4,7 @@ import { fetchNearby, transport } from '../api.js'
 import { distanceText, metresBetween, spotTitle, walkMinutes } from '../format.js'
 import { useGeo } from '../geo.jsx'
 import { useI18n } from '../i18n/index.jsx'
-import { bestSpot, loadNeeds, loadShelteredChoice, toSpots } from '../spots.js'
+import { awayFromStops, bestSpot, loadNeeds, loadShelteredChoice, toSpots } from '../spots.js'
 import { load, save, KEYS } from '../storage.js'
 
 const POLL_MS = 30_000
@@ -100,8 +100,9 @@ function Services({ services, nowMs }) {
 const spotLookups = new Map() // stop code -> Promise<spot | null>
 function nearestSpotTo(stop) {
   if (!spotLookups.has(stop.code)) {
-    const lookup = fetchNearby(stop).then((nearby) =>
-      bestSpot(toSpots(nearby), { shelteredOnly: loadShelteredChoice() ?? Boolean(nearby.weather?.raining), needs: loadNeeds() }),
+    const stopsAround = transport.stops(stop).then((r) => r.stops) // no stop list, no suggestion
+    const lookup = Promise.all([fetchNearby(stop), stopsAround]).then(([nearby, stops]) =>
+      bestSpot(awayFromStops(toSpots(nearby), stops), { shelteredOnly: loadShelteredChoice() ?? Boolean(nearby.weather?.raining), needs: loadNeeds() }),
     )
     lookup.catch(() => spotLookups.delete(stop.code)) // try again next time
     spotLookups.set(stop.code, lookup)

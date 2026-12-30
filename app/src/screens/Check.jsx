@@ -71,7 +71,7 @@ export default function Check() {
           </p>
         )}
         {result && <VerdictCard result={result} />}
-        {result && result.verdict !== 'green' && <NearestSpot key={geo.at} from={geo.coords} />}
+        {result && result.verdict !== 'green' && <NearestSpot key={geo.at} from={geo.coords} inOrchardZone={result.reasons.some((r) => r.rule === 'orchard_nsz' && r.distanceM === 0)} />}
         {result && (
           <Link
             to="/report"

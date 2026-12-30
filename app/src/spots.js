@@ -96,3 +96,15 @@ export function bestSpot(spots, filters) {
   const sound = spots.filter((s) => !s.stale && !s.approximate)
   return sound.find((s) => matchesFilters(s, filters)) ?? sound[0] ?? null
 }
+
+// Smoking is banned at bus stops and within 5 m of them, and the map data misses
+// some stops. LTA's list has them all, as one point each, so allow for the
+// length of the shelter too. `stops` are the ones nearest the point that the
+// spots' distances are measured from; null (couldn't be loaded) changes nothing.
+const STOP_CLEAR_M = 20
+const STOPS_LIMIT = 10 // the server lists at most this many; beyond the last, we don't know
+export function awayFromStops(spots, stops) {
+  if (!stops) return spots
+  const knownM = stops.length < STOPS_LIMIT ? Infinity : stops[stops.length - 1].distanceM - STOP_CLEAR_M
+  return spots.filter((s) => s.kind !== 'open' || (s.distanceM <= knownM && stops.every((b) => metresBetween(s, b) > STOP_CLEAR_M)))
+}
