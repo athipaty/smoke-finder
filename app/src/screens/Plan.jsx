@@ -11,7 +11,7 @@ import { Badge, ExitSign, useRail } from '../components/railKit.jsx'
 import { distanceText } from '../format.js'
 import { useGeo } from '../geo.jsx'
 import { useI18n } from '../i18n/index.jsx'
-import { changes, firstRide, liveTrips, nextRides, samePlace } from '../planLogic.js'
+import { changes, firstRide, liveTrips, nextRides, samePlace, trainsGone } from '../planLogic.js'
 import { recentPlaces, rememberPlace } from '../places.js'
 import { lineOf } from '../railLogic.js'
 import { load, KEYS } from '../storage.js'
@@ -23,6 +23,7 @@ const TripMap = lazy(() => import('../components/TripMap.jsx').catch(() => ({ de
 // nobody else's business.
 let last = { from: null, to: null, start: null, trips: null }
 
+const HOUR_MS = 3_600_000
 const wayOf = (trip) => trip.legs.map((l) => `${l.no}@${l.from.code}`).join('>')
 const minutes = (ms) => Math.max(1, Math.round(ms / 60_000))
 
@@ -78,9 +79,15 @@ export default function Plan() {
   }, [found.trips, open])
   const { net, days } = useRail()
   const exits = useExits()
-  const rail = useMemo(() => net && days && { net, day: days.today, midnight: days.midnight }, [net, days])
+  const rail = useMemo(() => net && days && { net, day: days.today, tomorrow: days.tomorrow, midnight: days.midnight }, [net, days])
   const { byStop, nowMs } = useArrivals(codes)
+  // Trips you can still make first; OneMap also names trains that no longer run.
   const trips = found.trips && liveTrips(found.trips, byStop, nowMs)
+    .map((trip) => {
+      const next = nextRides(trip, byStop, rail, nowMs)
+      return { trip, next, gone: trainsGone(trip, next) }
+    })
+    .sort((a, b) => !!a.gone - !!b.gone)
   const clock = (ms) => new Date(ms).toLocaleTimeString(lang === 'th' ? 'th-TH' : `${lang}-SG`, { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Singapore' })
 
   const pick = (place) => {
@@ -167,8 +174,8 @@ export default function Plan() {
             </button>
           </div>
           <ul className="mt-1 space-y-3">
-            {trips.map((trip, i) => (
-              <Trip key={wayOf(trip)} trip={trip} exits={tripExits(exits, trip, found.start, to)} next={nextRides(trip, byStop, rail, nowMs)} fastest={i === 0 && trips.length > 1} open={open === wayOf(trip)} onToggle={() => setOpen(open === wayOf(trip) ? null : wayOf(trip))} nowMs={nowMs} clock={clock} from={found.start} to={to} />
+            {trips.map(({ trip, next, gone }, i) => (
+              <Trip key={wayOf(trip)} trip={trip} exits={tripExits(exits, trip, found.start, to)} next={next} gone={gone} fastest={i === 0 && !gone && trips.length > 1} open={open === wayOf(trip)} onToggle={() => setOpen(open === wayOf(trip) ? null : wayOf(trip))} nowMs={nowMs} clock={clock} from={found.start} to={to} />
             ))}
           </ul>
           <p className="muted mt-4 text-sm">{t('plan.note')}</p>
@@ -182,7 +189,7 @@ export default function Plan() {
 function NextTimes({ times, first, mode, nowMs, clock }) {
   const { t } = useI18n()
   if (!times?.length) return null
-  const text = first
+  const text = first && times[times.length - 1].at - nowMs < HOUR_MS
     ? t('common.min', { n: times.map((x) => Math.max(0, Math.floor((x.at - nowMs) / 60_000))).join(', ') })
     : times.map((x) => clock(x.at)).join(', ')
   const live = times.every((x) => x.live)
@@ -207,7 +214,7 @@ function ExitLine({ exit }) {
   )
 }
 
-function Trip({ trip, exits, next: rides, fastest, open, onToggle, nowMs, clock, from, to }) {
+function Trip({ trip, exits, next: rides, gone, fastest, open, onToggle, nowMs, clock, from, to }) {
   const { t } = useI18n()
   const navigate = useNavigate()
   const ride = firstRide(trip)
@@ -242,7 +249,8 @@ function Trip({ trip, exits, next: rides, fastest, open, onToggle, nowMs, clock,
         </span>
         <span className="muted mt-1.5 block text-sm font-semibold">{facts.filter(Boolean).join(' · ')}</span>
         {trip.bus && <span className="mt-0.5 block text-sm font-bold text-go dark:text-go-dark">{wait < 1 ? t('plan.busNow', { no: ride.no }) : t('plan.busIn', { no: ride.no, n: wait })}</span>}
-        {train && <span className="mt-0.5 block text-sm font-bold">{t('plan.trainIn', { line: ride.no, n: Math.max(0, Math.floor((train.at - nowMs) / 60_000)) })}</span>}
+        {gone && <span className="mt-0.5 block text-sm font-bold text-stop dark:text-stop-dark">{t('plan.trainsGone', { line: gone.no, place: gone.from.name })}</span>}
+        {train && train.at - nowMs < HOUR_MS && !gone && <span className="mt-0.5 block text-sm font-bold">{t('plan.trainIn', { line: ride.no, n: Math.max(0, Math.floor((train.at - nowMs) / 60_000)) })}</span>}
         {trip.bus === null && <span className="mt-0.5 block text-sm font-bold text-stop dark:text-stop-dark">{t('plan.busNone', { no: ride.no })}</span>}
       </button>
       {open && (

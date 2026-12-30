@@ -1,9 +1,10 @@
 // Trips from place to place, made exact with live bus times. Pure functions.
 import { msLeft } from './busLogic.js'
-import { lineOf, trainsBetween } from './railLogic.js'
+import { lineOf, planTrip, trainsBetween } from './railLogic.js'
 
 const BOARD_MARGIN_MS = 30_000 // to be at the stop a little before the bus
 const SHOWN = 3
+const MUCH_LATER_S = 20 * 60
 
 export const firstRide = (trip) => trip.legs.find((l) => l.mode !== 'walk')
 // Changes from one bus or train to another.
@@ -33,8 +34,9 @@ export function liveTrips(trips, byStop, nowMs) {
 }
 
 // The next buses or trains of each ride that you can still catch, by the time
-// you get to its stop: one list of { at, live } per leg, null for a walk.
-// `rail`: { net, day, midnight }, or null while the timetable isn't there.
+// you get to its stop: one list of { at, live } per leg, null for a walk or when
+// not known. A train without any: the last one has gone (see `trainsGone`).
+// `rail`: { net, day, tomorrow, midnight }, or null while the timetable isn't there.
 export function nextRides(trip, byStop, rail, nowMs) {
   const late = trip.arrive - trip.end // how much later than planned everything is
   return trip.legs.map((leg, i) => {
@@ -46,10 +48,23 @@ export function nextRides(trip, byStop, rail, nowMs) {
       return services.flatMap((s) => s.buses).map((b) => ({ at: new Date(b.at).getTime(), live: b.live })).filter((b) => b.at >= ready).sort((a, b) => a.at - b.at).slice(0, 3)
     }
     const [from, to] = [leg.from, leg.to].map((p) => rail?.net.byCode.get(p.code))
-    if (!from || !to) return []
-    return trainsBetween(rail.net, rail.day, lineOf(leg.no), from.i, to.i, (ready - rail.midnight) / 1000).map((s) => ({ at: rail.midnight + s * 1000, live: false }))
+    if (!from || !to) return null
+    const trains = (day, midnight) => {
+      const at = (ready - midnight) / 1000
+      const times = trainsBetween(rail.net, day, lineOf(leg.no), from.i, to.i, at)
+      if (times) return times.map((s) => ({ at: midnight + s * 1000, live: false }))
+      // Not known: gone too when no trains at all, with changes, get there in reasonable time.
+      const [other] = planTrip(rail.net, day, from.i, to.i, at)
+      return other && other.arrive - at < (leg.end - leg.start) / 1000 + MUCH_LATER_S ? null : []
+    }
+    // Planned for the next morning, when trains run again (the day turns at 4 am).
+    const morning = leg.start + late >= rail.midnight + 28 * 3_600_000
+    return morning && rail.tomorrow ? trains(rail.tomorrow, rail.midnight + 86_400_000) : trains(rail.day, rail.midnight)
   })
 }
+
+// The ride whose last train has gone by LTA's timetable, whatever OneMap says; or undefined.
+export const trainsGone = (trip, rides) => trip.legs.find((l, i) => l.mode === 'rail' && rides[i]?.length === 0)
 
 export const samePlace = (a, b) => a?.name === b?.name && Math.abs(a.lat - b.lat) < 1e-4 && Math.abs(a.lng - b.lng) < 1e-4
 // Places used before, the last one first.

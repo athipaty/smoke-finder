@@ -480,6 +480,7 @@ export default {
   'plan.exitIn': "从{exit}口进站",
   'rail.exits': "出口和巴士站",
   'rail.exitNoStop': "附近没有巴士站",
+  'plan.trainsGone': "到{place}时，{line}线末班车已开出（LTA 时刻表）",
   'bus.source': "公交和地铁数据来自 LTA (DataMall, data.gov.sg)。~ 表示时刻表时间，并非实时。时间可能变动。",
 
   'check.why': "为什么是这个结果？",

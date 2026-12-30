@@ -46,14 +46,14 @@ Both on branch `claude/elegant-darwin-ccnxe1`. Live app: https://smoke-finder-ei
   "Tell me 3 / 5 / 10 min before" (one notification, works with the phone locked).
 - **Buses to** `/go?to=22222`: buses from near you straight to a stop, first to arrive on top. Opened from
   a stop's card or the saved-stop buttons on Nearby. Without changing bus only.
-- **Where to?** `/plan` (built, **not live yet**), opened from the top of Nearby: from anywhere to anywhere,
+- **Where to?** `/plan` (live), opened from the top of Nearby: from anywhere to anywhere,
   the 3 fastest ways by bus, MRT and on foot, with fare, map and the live wait for the first bus. The ways
   come from OneMap (`planTrips` in `routes/smoke/onemap.js`), shared for 2 minutes; the phone puts them in
   order (`planLogic.js`). Places are never in the web address.
-- **Bus lines along the roads** (built, **not live yet**): `app/public/lines/<bus>.json`, made by
+- **Bus lines along the roads** (live): `app/public/lines/<bus>.json`, made by
   `npm run lines` (`src/roads.js`) from OpenStreetMap roads. The GitHub job "Bus lines" runs it on a work
   branch and saves the files there. A leg without a file is drawn straight.
-- **MRT** `/mrt`, `/mrt/station?code=EW24`, `/mrt/trip?to=EW14&from=NS16` (built, **not live yet**): stations
+- **MRT** `/mrt`, `/mrt/station?code=EW24`, `/mrt/trip?to=EW14&from=NS16` (live): stations
   near you, next trains, first and last trains, crowds, lifts under repair, disruptions, and trips with
   up to 3 changes, with the last train that still gets there. Train times are LTA's timetable, not live.
 - **Settings** `/settings`: language, MRT/LRT status, report a problem, privacy, add to home screen.
@@ -153,3 +153,8 @@ Use build + preview, not the dev server, for pictures: it showed old files.
 ### Station exits
 - `npm run exits` (GitHub job "Station exits", work branches only) turns LTA's exit list on data.gov.sg into `app/public/exits.json`. Run it again when a station opens.
 - Trips say which exit to go in and take: the one nearest in a straight line (`app/src/exits.js`). The station page lists every exit with the bus stop next to it.
+
+### Learned from the real data (30 Dec 2026)
+- OneMap names trains that no longer run late at night. `nextRides`/`trainsGone` check every train with LTA's timetable; such trips go last with a warning.
+- LTA cuts the Circle Line loop in pieces at Promenade and Prince Edward Road ("Clockwise"/"Anticlockwise"); the train goes on. See `goesOn` in `railLogic.js`.
+- MRT, "Where to?", exits and road lines went live on 30 Dec 2026.

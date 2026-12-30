@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { crowdOf, departures, disrupted, hhmm, liftsAt, lineOf, nextTrains, planTrip, railDay, searchStations, stationsNear, toNetwork } from '../app/src/railLogic.js'
+import { crowdOf, departures, disrupted, hhmm, liftsAt, lineOf, nextTrains, planTrip, railDay, searchStations, stationsNear, toNetwork, trainsBetween } from '../app/src/railLogic.js'
 
 // Two lines crossing at B: A-B-C (NS) and D-B-E (EW), every 10 minutes from
 // 6:00 to 24:30, 2 minutes between stops, 30 seconds at each. On Sundays only NS runs.
@@ -73,4 +73,20 @@ test('crowds, lifts and disruptions; unknown stays unknown', () => {
   assert.equal(disrupted('EW', { disrupted: true, lines: ['NSL'] }), false)
   assert.equal(lineOf('SW4'), 'SK')
   assert.equal(lineOf('PTC'), 'PG')
+})
+
+test('around the loop: one train, though LTA cuts it in pieces', () => {
+  const P = (head, stops, start) => ['CC', head, stops, [[0, ...stops.flatMap(() => [0, 240])].slice(0, stops.length * 2)], [[0, [start, 600, 600], [0, 3]]]]
+  // A-B-C-D round, cut at A; every 10 minutes, the next piece starts when this one ends.
+  const net = toNetwork({ stations: ['A', 'B', 'C', 'D'].map((n, i) => [`CC${i + 1}`, n, 1.3, 103.8]), services: [], patterns: [P('Clockwise', [0, 1, 2, 3, 0], 28800)] })
+  const ends = net.patterns[0].profiles[0].arrive.at(-1)
+  net.patterns.push({ ...net.patterns[0], byService: [{ service: 0, trips: [28800, 29400, 30000].map((s) => [s + ends, 0]) }] })
+  const day = { trips: net.patterns.map((p) => p.byService[0].trips) }
+  const [trip] = planTrip(net, day, 3, 1, 28800)
+  assert.equal(trip.rides.length, 1, 'no change at A')
+  assert.equal(trip.rides[0].to, 'A (loop)')
+  assert.deepEqual(trip.rides[0].stops, [3, 0, 1])
+  assert.equal(trainsBetween(net, day, 'CC', 3, 1, 99999), null, 'late trains around the loop: not known')
+  assert.deepEqual(trainsBetween(net, day, 'CC', 1, 2, 99999), [], 'the last one has gone')
+  assert.equal(trainsBetween(net, day, 'CC', 1, 9, 0), null)
 })

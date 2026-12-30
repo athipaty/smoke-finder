@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { toNetwork } from '../app/src/railLogic.js'
-import { changes, liveTrips, nextRides, onlyOnce, remember, suggest } from '../app/src/planLogic.js'
+import { changes, liveTrips, nextRides, onlyOnce, remember, suggest, trainsGone } from '../app/src/planLogic.js'
 import { POPULAR } from '../app/src/popularPlaces.js'
 
 const MIN = 60_000
@@ -60,5 +60,9 @@ test('the next buses and trains you can still catch, for every ride', () => {
   const [t] = liveTrips([both], byStop, now)
   const next = nextRides(t, byStop, rail, now).map((l) => l && l.map((x) => Math.round((x.at - now) / MIN)))
   assert.deepEqual(next, [null, [9, 20], [20, 25, 30]], 'the bus is 4 minutes late, so the train of 8:15 is gone')
-  assert.deepEqual(nextRides(t, {}, null, now), [null, [], []], 'nothing known: nothing shown')
+  assert.deepEqual(nextRides(t, {}, null, now), [null, [], null], 'nothing known: nothing shown')
+  assert.equal(trainsGone(t, nextRides(t, {}, null, now)), undefined)
+  const [t2] = liveTrips([both], {}, now + 60 * MIN)
+  const late = nextRides(t2, {}, rail, now + 60 * MIN)
+  assert.equal(trainsGone(t2, late).no, 'NS', 'after the last train')
 })

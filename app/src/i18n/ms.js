@@ -480,6 +480,7 @@ export default {
   'plan.exitIn': "Masuk di pintu {exit}",
   'rail.exits': "Pintu keluar dan perhentian bas",
   'rail.exitNoStop': "Tiada perhentian bas berdekatan",
+  'plan.trainsGone': "Kereta api {line} terakhir dari {place} sudah bertolak (jadual LTA)",
   'bus.source': "Data bas dan kereta api daripada LTA (DataMall, data.gov.sg). ~ bermaksud masa mengikut jadual, bukan langsung. Masa boleh berubah.",
 
   'check.why': "Mengapa jawapan ini?",

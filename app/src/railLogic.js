@@ -95,6 +95,28 @@ export function railDay(net, nowMs, offset = 0) {
   return { trips, midnight, now: (nowMs - midnight) / 1000 }
 }
 
+// The Circle Line runs round and round. LTA cuts each round in pieces, but the
+// train just goes on: the next piece starts there at that very time.
+const isLoop = (p) => /^(anti-?)?clockwise$/i.test(p.head)
+const SAME_TRAIN_S = 60
+function goesOn(net, day, p, at) {
+  const here = p.stops[p.stops.length - 1]
+  for (let n = 0; n < net.patterns.length; n++) {
+    const q = net.patterns[n]
+    if (q.stops[0] !== here || q.head !== p.head || q.line !== p.line) continue
+    const trip = day.trips[n].find(([start]) => start >= at - SAME_TRAIN_S && start <= at + SAME_TRAIN_S)
+    if (trip) return { p: q, trip }
+  }
+  return null
+}
+// Where a train goes, for someone getting on at stop k. On a loop: the next
+// station. A line that ends where it began: there the sign on the train says more.
+function goesTo(net, p, k) {
+  if (isLoop(p)) return `${net.stations[p.stops[k + 1]].name} (loop)`
+  const last = p.stops[p.stops.length - 1]
+  return p.stops[0] === last ? p.head || net.stations[last].name : net.stations[last].name
+}
+
 // Trains leaving a station, one group per platform (line and next station):
 // [{ line, next, towards, times: [{ at, to }] }], all of the day in order.
 export function departures(net, day, station) {
@@ -106,9 +128,7 @@ export function departures(net, day, station) {
       if (s !== station || k === p.stops.length - 1) return
       const key = `${p.line}/${p.stops[k + 1]}`
       if (!groups.has(key)) groups.set(key, { line: p.line, next: p.stops[k + 1], times: [] })
-      // A loop ends where it began: there the sign on the train says more.
-      const last = p.stops[p.stops.length - 1]
-      const to = p.stops[0] === last ? p.head || net.stations[last].name : net.stations[last].name
+      const to = goesTo(net, p, k)
       const { times } = groups.get(key)
       for (const [start, profile] of trips) times.push({ at: start + p.profiles[profile].leave[k], to })
     })
@@ -129,19 +149,36 @@ export function nextTrains(group, now, tomorrowGroup, limit = 3) {
 }
 
 // When trains leave `from` that stop at `to` without changing, at `after` or
-// later: seconds into the day. On that line, or on any when it has none.
+// later: seconds into the day, empty after the last one. On that line, or on any
+// when it has none. Null when that isn't known: no train does it at all, or only
+// around the loop, where late trains may go on under another name.
 export function trainsBetween(net, day, line, from, to, after, limit = 3) {
   const found = []
   net.patterns.forEach((p, n) => {
     const k = p.stops.indexOf(from)
-    if (k < 0 || p.stops.indexOf(to, k + 1) < 0) return
+    if (k < 0 || !day.trips[n].length) return
+    const off = p.stops.indexOf(to, k + 1)
+    const end = p.stops.length - 1
+    if (off < 0 && !isLoop(p)) return
     for (const [start, profile] of day.trips[n]) {
-      const at = start + p.profiles[profile].leave[k]
-      if (at >= after) found.push({ at, line: lineOf(p.line) })
+      const { leave, arrive } = p.profiles[profile]
+      const at = start + leave[k]
+      if (off >= 0) found.push({ at, ride: arrive[off] - leave[k], whole: true, line: lineOf(p.line) })
+      else if (k < end) {
+        const next = goesOn(net, day, p, start + arrive[end])
+        const stop = next ? next.p.stops.indexOf(to) : -1
+        if (stop > 0) found.push({ at, ride: next.trip[0] + next.p.profiles[next.trip[1]].arrive[stop] - at, line: lineOf(p.line) })
+      }
     }
   })
+  if (!found.length) return null
   const own = found.filter((x) => x.line === line)
-  return [...new Set((own.length ? own : found).map((x) => x.at))].sort((a, b) => a - b).slice(0, limit)
+  const list = own.length ? own : found
+  // Around a loop a train the other way gets there too, much later.
+  const quickest = Math.min(...list.map((x) => x.ride))
+  const right = list.filter((x) => x.ride <= quickest * 1.4 + 240)
+  const times = [...new Set(right.filter((x) => x.at >= after).map((x) => x.at))].sort((a, b) => a - b).slice(0, limit)
+  return times.length || right.every((x) => x.whole) ? times : null
 }
 
 // ---- Trips ----
@@ -191,7 +228,8 @@ export function planTrip(net, day, from, to, at) {
         }
         const here = reached.get(s)
         if (!here || k === p.stops.length - 1) return
-        const ready = here.at + (round ? CHANGE_S : 0)
+        const stays = k === 0 && here.back && isLoop(p) && here.back.p.head === p.head && here.back.off === here.back.p.stops.length - 1
+        const ready = here.at + (stays ? -SAME_TRAIN_S : round ? CHANGE_S : 0)
         const aboard = ride && ride.trip[0] + p.profiles[ride.trip[1]].leave[k]
         if (ride && aboard <= ready) return
         const got = catchTrip(p, trips, k, ready)
@@ -206,8 +244,11 @@ export function planTrip(net, day, from, to, at) {
     .map((end) => {
       const rides = []
       for (let b = end.back; b; b = b.before) {
-        const last = b.p.stops[b.p.stops.length - 1]
-        rides.unshift({ line: b.p.line, to: b.p.stops[0] === last ? b.p.head : net.stations[last].name, from: b.p.stops[b.on], off: b.p.stops[b.off], stops: b.p.stops.slice(b.on, b.off + 1), leave: b.leave, arrive: b.arrive })
+        const ride = { line: b.p.line, to: goesTo(net, b.p, b.on), from: b.p.stops[b.on], off: b.p.stops[b.off], stops: b.p.stops.slice(b.on, b.off + 1), leave: b.leave, arrive: b.arrive }
+        const next = rides[0]
+        const same = next && isLoop(b.p) && next.loop === b.p.head && next.from === ride.off && next.leave - ride.arrive < CHANGE_S
+        if (same) rides[0] = { ...ride, off: next.off, stops: [...ride.stops, ...next.stops.slice(1)], arrive: next.arrive, loop: next.loop }
+        else rides.unshift(isLoop(b.p) ? { ...ride, loop: b.p.head } : ride)
       }
       return { rides, leave: rides[0].leave, arrive: end.at }
     })
