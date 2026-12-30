@@ -1,13 +1,13 @@
 import { CircleMarker, Polyline } from 'react-leaflet'
 import { decodePolyline } from '../../../src/polyline.js'
 import { LINES, lineOf } from '../railLogic.js'
-import SgMap, { PinMarker, YouMarker } from './SgMap.jsx'
+import SgMap, { ExitMarker, PinMarker, YouMarker } from './SgMap.jsx'
 
 const point = (p) => [p.lat, p.lng]
 const pathOf = (leg) => leg.points ?? (leg.path ? decodePolyline(leg.path) : [point(leg.from), point(leg.to)])
 
 // A whole trip: walks dotted, buses green, trains in the colour of their line.
-export default function TripMap({ trip, from, to }) {
+export default function TripMap({ trip, from, to, exits = [] }) {
   const legs = trip.legs.map((leg) => ({ leg, path: pathOf(leg) }))
   const all = legs.flatMap((l) => l.path).map(([lat, lng]) => ({ lat, lng }))
   return (
@@ -22,6 +22,7 @@ export default function TripMap({ trip, from, to }) {
       {legs
         .filter(({ leg }) => leg.mode !== 'walk')
         .flatMap(({ leg }, i) => [leg.from, leg.to].map((p, k) => <CircleMarker key={`${i}/${k}`} center={point(p)} radius={6} interactive={false} weight={3} fillOpacity={1} className="fill-white stroke-stone-900" />))}
+      {exits.map((e, i) => e && <ExitMarker key={`exit${i}`} position={point(e)} code={e.code} />)}
       <YouMarker position={point(from)} />
       <PinMarker position={point(to)} colour="#c0392b" label={to.name} selected />
     </SgMap>

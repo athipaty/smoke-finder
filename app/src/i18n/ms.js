@@ -476,7 +476,11 @@ export default {
   'plan.trainIn': "Kereta api {line} dalam {n} min",
   'plan.live': "masa nyata",
   'plan.timetable': "jadual waktu",
-  'bus.source': "Data bas dan kereta api daripada LTA DataMall. ~ bermaksud masa mengikut jadual, bukan langsung. Masa boleh berubah.",
+  'plan.exitOut': "Keluar di pintu {exit}",
+  'plan.exitIn': "Masuk di pintu {exit}",
+  'rail.exits': "Pintu keluar dan perhentian bas",
+  'rail.exitNoStop': "Tiada perhentian bas berdekatan",
+  'bus.source': "Data bas dan kereta api daripada LTA (DataMall, data.gov.sg). ~ bermaksud masa mengikut jadual, bukan langsung. Masa boleh berubah.",
 
   'check.why': "Mengapa jawapan ini?",
   'check.tap': "Ketik untuk semak tempat anda berdiri",

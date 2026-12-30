@@ -6,7 +6,8 @@ import { msLeft } from '../busLogic.js'
 import { Screen, busUrl, useQuickPosition } from '../components/busKit.jsx'
 import Icon from '../components/Icon.jsx'
 import PlacePicker from '../components/PlacePicker.jsx'
-import { Badge, useRail } from '../components/railKit.jsx'
+import { tripExits, useExits } from '../exits.js'
+import { Badge, ExitSign, useRail } from '../components/railKit.jsx'
 import { distanceText } from '../format.js'
 import { useGeo } from '../geo.jsx'
 import { useI18n } from '../i18n/index.jsx'
@@ -76,6 +77,7 @@ export default function Plan() {
     return busAt([...(found.trips ?? []).map(firstRide), ...(open ? open.split('>').map((x) => ({ mode: 'bus', from: { code: x.split('@')[1] } })).filter((l) => /^\d{5}$/.test(l.from.code)) : [])]).slice(0, 15)
   }, [found.trips, open])
   const { net, days } = useRail()
+  const exits = useExits()
   const rail = useMemo(() => net && days && { net, day: days.today, midnight: days.midnight }, [net, days])
   const { byStop, nowMs } = useArrivals(codes)
   const trips = found.trips && liveTrips(found.trips, byStop, nowMs)
@@ -166,7 +168,7 @@ export default function Plan() {
           </div>
           <ul className="mt-1 space-y-3">
             {trips.map((trip, i) => (
-              <Trip key={wayOf(trip)} trip={trip} next={nextRides(trip, byStop, rail, nowMs)} fastest={i === 0 && trips.length > 1} open={open === wayOf(trip)} onToggle={() => setOpen(open === wayOf(trip) ? null : wayOf(trip))} nowMs={nowMs} clock={clock} from={found.start} to={to} />
+              <Trip key={wayOf(trip)} trip={trip} exits={tripExits(exits, trip, found.start, to)} next={nextRides(trip, byStop, rail, nowMs)} fastest={i === 0 && trips.length > 1} open={open === wayOf(trip)} onToggle={() => setOpen(open === wayOf(trip) ? null : wayOf(trip))} nowMs={nowMs} clock={clock} from={found.start} to={to} />
             ))}
           </ul>
           <p className="muted mt-4 text-sm">{t('plan.note')}</p>
@@ -192,7 +194,20 @@ function NextTimes({ times, first, mode, nowMs, clock }) {
   )
 }
 
-function Trip({ trip, next: rides, fastest, open, onToggle, nowMs, clock, from, to }) {
+// "Take exit [B]" after the train, "Go in at exit [4]" before it.
+function ExitLine({ exit }) {
+  const { t } = useI18n()
+  const [before, after] = t(exit.way === 'out' ? 'plan.exitOut' : 'plan.exitIn', { exit: '|' }).split('|')
+  return (
+    <span className="my-0.5 flex items-center gap-1.5 font-extrabold">
+      {before}
+      <ExitSign code={exit.code} />
+      {after}
+    </span>
+  )
+}
+
+function Trip({ trip, exits, next: rides, fastest, open, onToggle, nowMs, clock, from, to }) {
   const { t } = useI18n()
   const navigate = useNavigate()
   const ride = firstRide(trip)
@@ -241,7 +256,9 @@ function Trip({ trip, next: rides, fastest, open, onToggle, nowMs, clock, from, 
                   <span className="min-w-0 flex-1">
                     {l.mode === 'walk' ? (
                       <span className="block font-semibold leading-snug">
+                        {exits[i]?.way === 'out' && <ExitLine exit={exits[i]} />}
                         {t('rail.walkTo', { n: minutes(l.end - l.start), place: next ? next.from.name : to.name })}
+                        {exits[i]?.way === 'in' && <ExitLine exit={exits[i]} />}
                       </span>
                     ) : (
                       <>
@@ -262,7 +279,7 @@ function Trip({ trip, next: rides, fastest, open, onToggle, nowMs, clock, from, 
             })}
           </ol>
           <Suspense fallback={<div className="h-[45dvh] animate-pulse bg-stone-100 dark:bg-stone-800" />}>
-            <TripMap trip={trip} from={from} to={to} />
+            <TripMap trip={trip} from={from} to={to} exits={exits} />
           </Suspense>
         </>
       )}

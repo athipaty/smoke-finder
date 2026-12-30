@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { stationKey } from '../../src/exits.js'
 import { metresBetween } from './format.js'
 import { keptList } from './keptList.js'
@@ -41,4 +42,17 @@ export function tripExits(exits, trip, from, to) {
     const exit = out ? nearestExit(exits, before.to, after?.from ?? to) : nearestExit(exits, after.from, before?.to ?? from)
     return exit && { ...exit, way: out ? 'out' : 'in' }
   })
+}
+
+// All exits, or null while they aren't there; the app works without them.
+export function useExits() {
+  const [exits, setExits] = useState(null)
+  useEffect(() => {
+    let cancelled = false
+    loadExits().then((list) => !cancelled && setExits(list), () => {})
+    return () => {
+      cancelled = true
+    }
+  }, [])
+  return exits
 }

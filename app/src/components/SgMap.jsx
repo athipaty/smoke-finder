@@ -133,3 +133,12 @@ export default function SgMap({ center, fit = [], cover = NO_COVER, className = 
     </MapContainer>
   )
 }
+
+// A station exit, like the yellow sign above it.
+export function ExitMarker({ position, code }) {
+  const icon = useMemo(
+    () => L.divIcon({ className: '', iconSize: [26, 26], iconAnchor: [13, 13], html: `<span style="display:grid;place-items:center;height:26px;border-radius:7px;background:#ffd23f;color:#19231e;border:2px solid #19231e;font:800 13px/1 Nunito,sans-serif">${String(code).replace(/[^A-Z0-9]/g, '')}</span>` }),
+    [code],
+  )
+  return <Marker position={position} icon={icon} title={`Exit ${code}`} alt={`Exit ${code}`} interactive={false} keyboard={false} zIndexOffset={500} />
+}

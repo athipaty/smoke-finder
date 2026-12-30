@@ -149,3 +149,7 @@ Use build + preview, not the dev server, for pictures: it showed old files.
 - Every ride of a trip shows the next three buses or trains you can still catch (`nextRides` in `planLogic.js`): buses live from `/arrivals`, trains from LTA's timetable (LTA gives no live train times). The big bus map shows the next buses of a tapped stop.
 - Suggestions: recent places, saved stops and `popularPlaces.js` before typing; stations, stops and places while typing (`places.js`, `PlacePicker.jsx`), also in the Search tab.
 - `dev-checks/plan.cjs` runs as if it is 8:10 in the morning, with a made-up train timetable.
+
+### Station exits
+- `npm run exits` (GitHub job "Station exits", work branches only) turns LTA's exit list on data.gov.sg into `app/public/exits.json`. Run it again when a station opens.
+- Trips say which exit to go in and take: the one nearest in a straight line (`app/src/exits.js`). The station page lists every exit with the bus stop next to it.

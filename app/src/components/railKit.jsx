@@ -237,3 +237,8 @@ export function TrainStatus({ status }) {
     </section>
   )
 }
+
+// The letter or number of a station exit, like the yellow sign above it.
+export function ExitSign({ code }) {
+  return <span className="inline-grid h-6 min-w-6 shrink-0 place-items-center rounded-md bg-[#ffd23f] px-1.5 text-sm font-black leading-none text-stone-900">{code}</span>
+}

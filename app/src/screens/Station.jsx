@@ -2,12 +2,15 @@ import { useMemo } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { clock, stopsNear } from '../busLogic.js'
 import { BusBoard, Screen, usePins, useSavedStops, useStops } from '../components/busKit.jsx'
-import { Badge, NextTrains, RailWait, StationNow, TrainStatus, tripUrl, useRail, useRailStatus } from '../components/railKit.jsx'
+import { Badge, ExitSign, NextTrains, RailWait, StationNow, TrainStatus, tripUrl, useRail, useRailStatus } from '../components/railKit.jsx'
 import Icon from '../components/Icon.jsx'
 import { useI18n } from '../i18n/index.jsx'
+import { exitsOf, useExits } from '../exits.js'
+import { distanceText } from '../format.js'
 import { departures, hhmm, liftsAt } from '../railLogic.js'
 
 const BUS_STOPS_M = 350
+const EXIT_STOP_M = 200
 
 // One station: how crowded, the next trains, the first and last ones, lifts, buses.
 export default function Station() {
@@ -23,6 +26,9 @@ export default function Station() {
   const station = net?.byCode.get(params.get('code'))
   const groups = useMemo(() => (station ? departures(net, days.today, station.i) : []), [net, days, station])
   const buses = useMemo(() => (stops && station ? stopsNear(stops, station, BUS_STOPS_M, 4) : []), [stops, station])
+  const all = useExits()
+  // Each exit with the bus stop next to it, to tell them apart.
+  const exits = useMemo(() => (station ? exitsOf(all, station).map((e) => ({ ...e, stop: stops && stopsNear(stops, e, EXIT_STOP_M, 1)[0] })) : []), [all, stops, station])
   const lifts = station ? liftsAt(station, status?.lifts) : []
 
   return (
@@ -75,6 +81,27 @@ export default function Station() {
                     </li>
                   )
                 })}
+              </ul>
+            </>
+          )}
+          {exits.length > 0 && (
+            <>
+              <h2 className="section mt-6">{t('rail.exits')}</h2>
+              <ul className="card mt-2 overflow-hidden">
+                {exits.map((e) => (
+                  <li key={`${e.code}/${e.lat}/${e.lng}`} className="flex items-center gap-3 border-t border-stone-100 px-4 py-2.5 first:border-t-0 dark:border-stone-800">
+                    <span className="flex w-9 shrink-0 justify-center">
+                      <ExitSign code={e.code} />
+                    </span>
+                    <span className="min-w-0 flex-1 truncate font-semibold">{e.stop ? e.stop.name : t('rail.exitNoStop')}</span>
+                    {e.stop && (
+                      <span className="muted flex shrink-0 items-center gap-1 text-sm font-semibold tabular-nums">
+                        <Icon name="bus" className="h-4 w-4" />
+                        {distanceText(e.stop.distanceM)}
+                      </span>
+                    )}
+                  </li>
+                ))}
               </ul>
             </>
           )}
