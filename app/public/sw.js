@@ -89,7 +89,7 @@ self.addEventListener('push', (event) => {
     data = { body: event.data ? event.data.text() : '' }
   }
   event.waitUntil(
-    self.registration.showNotification(data.title || 'My Bus SG', {
+    self.registration.showNotification(data.title || 'RideSoon', {
       body: data.body || '',
       icon: '/icon-192.png',
       badge: '/icon-192.png',

@@ -1,4 +1,4 @@
-# Handoff notes (30 December 2026)
+# RideSoon handoff notes (30 December 2026)
 
 For the owner, or a new Claude account, to carry on. This repository is public: never write keys or
 personal details here.
@@ -61,10 +61,11 @@ Both on branch `claude/elegant-darwin-ccnxe1`. Live app: https://smoke-finder-ei
 ## What is next
 
 1. Show the owner the screens and ask for one OK to go live.
-2. Ask about the **name**. "My Bus SG" is a placeholder and too close to the existing app "My SGBus".
-   The owner wants to **add MRT later**, so avoid "Bus" in the name. It is in
-   `app/src/appName.js`, `app/index.html`, `app/public/manifest.webmanifest`, `app/public/sw.js`,
-   and the picture made by `dev-checks/icons.cjs`.
+2. **Name: RideSoon**, chosen by the owner on 30 December 2026. It fits buses and MRT, which the owner
+   wants to add later. A web search found no app with this name; trademarks and web addresses were
+   not checked. It is in `app/src/appName.js`, `app/index.html`, `app/public/manifest.webmanifest`,
+   `app/public/sw.js`, and the picture made by `dev-checks/icons.cjs`. The web address is still
+   smoke-finder-eight.vercel.app; changing it is for the owner to decide, in Vercel.
 3. Go live, **server first, then app** (below).
 4. Then check on a real Android phone: location, a real alert with the phone locked, and times
    against a real bus stop. Alerts were only tested with pretend buses and a pretend phone.

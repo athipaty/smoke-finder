@@ -1,6 +1,6 @@
 {
-  "name": "My Bus SG",
-  "short_name": "My Bus",
+  "name": "RideSoon",
+  "short_name": "RideSoon",
   "description": "Live bus times in Singapore. No ads, no account.",
   "start_url": "/",
   "display": "standalone",
