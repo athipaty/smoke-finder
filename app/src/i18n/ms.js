@@ -7,7 +7,7 @@ export default {
   'common.min': '{n} min',
 
   'tab.check': 'Semak',
-  'tab.nearby': 'Berdekatan',
+  'tab.nearby': 'Dekat',
   'tab.rules': 'Peraturan',
 
   'geo.noBrowser': 'Pelayar ini tidak dapat mengakses lokasi.',
