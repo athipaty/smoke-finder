@@ -86,7 +86,7 @@ export default function BusPage() {
   useEffect(() => {
     // Only the list moves, so the times at the top stay in view.
     const row = mark.current
-    if (row?.parentElement) row.parentElement.scrollTop = row.offsetTop - row.parentElement.offsetTop - 60
+    if (row?.parentElement) row.parentElement.scrollTop = row.offsetTop - 60 // the list is what offsetTop counts from
   }, [directions, own, picked])
 
   const setAlert = async (minutes) => {
