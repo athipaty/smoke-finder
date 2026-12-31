@@ -159,3 +159,7 @@ Use build + preview, not the dev server, for pictures: it showed old files.
 - LTA cuts the Circle Line loop in pieces at Promenade and Prince Edward Road ("Clockwise"/"Anticlockwise"); the train goes on. See `goesOn` in `railLogic.js`.
 - MRT, "Where to?", exits and road lines went live on 30 Dec 2026.
 - Vercel's free plan allows a limited number of builds a day. `vercel.json` skips builds for `claude/**` branches, so only `main` uses them.
+
+### Shops in the search
+- `npm run shops` (GitHub job "Shops", work branches only) collects ~24,000 named shops, food places, clinics, schools and sights from OpenStreetMap into `app/public/shops/<two letters>.json`, with the mall or street. The phone fetches only the files for the typed letters (`src/shops.js`, `useShops` in `places.js`), so there are no server calls. Run it every month or so for new shops.
+- OneMap still finds buildings, addresses and postcodes.

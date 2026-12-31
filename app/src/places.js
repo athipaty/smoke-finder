@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { filesOf, searchShops, wordsOf } from '../../src/shops.js'
+import { asOnMap, filesOf, searchShops, wordsOf } from '../../src/shops.js'
 import { searchPlaces } from './api.js'
 import { metresBetween } from './format.js'
 import { remember } from './planLogic.js'
@@ -48,7 +48,8 @@ function shopFile(f) {
     )
   return files.get(f)
 }
-export function useShops(text, position) {
+export function useShops(typed, position) {
+  const text = asOnMap(typed)
   const need = filesOf(text).slice(0, 4).join()
   const [ready, setReady] = useState({ need: '', shops: [] })
   useEffect(() => {

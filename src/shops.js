@@ -8,10 +8,17 @@ export const wordsOf = (s) =>
 
 // The files a name is in, and those to look in for what was typed.
 export function filesOf(text) {
-  const words = wordsOf(text).filter((w) => w.length > 1)
+  const every = wordsOf(text)
+  const words = every.filter((w) => w.length > 1)
+  // "H&M" and "HM" are in the file "hm".
+  if (every[0]?.length === 1) words.push(every.join(''))
   const telling = words.filter((w) => !SMALL.has(w))
   return [...new Set((telling.length ? telling : words).map((w) => w.slice(0, 2)))].filter((f) => /^[a-z0-9]{2}$/.test(f))
 }
+
+// What people type for a shop with another name on the map.
+export const asOnMap = (typed) =>
+  typed.replace(/\bntuc\s+(?=fair)/i, '').replace(/^\s*(7\s*-?\s*11|seven\s*-?\s*(eleven|11))\b/i, '7-eleven').replace(/^\s*macs?\s*$|^\s*mac\s?donald/i, 'mcdonald')
 
 // Shops [name, detail, lat, lng] whose words start with every word typed, also
 // with the mall ("uniqlo vivocity"). Names that start with it first, then the nearest.
