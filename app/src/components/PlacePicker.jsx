@@ -4,7 +4,7 @@ import { loadStops } from '../busStops.js'
 import { distanceText, metresBetween } from '../format.js'
 import { useI18n } from '../i18n/index.jsx'
 import { onlyOnce, suggest } from '../planLogic.js'
-import { MIN_LETTERS, usePlaces } from '../places.js'
+import { MIN_LETTERS, shopsAndPlaces, usePlaces, useShops } from '../places.js'
 import { POPULAR } from '../popularPlaces.js'
 import { searchStations } from '../railLogic.js'
 import { loadNetwork } from '../railNetwork.js'
@@ -12,7 +12,7 @@ import { useSavedStops } from './busKit.jsx'
 import Icon from './Icon.jsx'
 import { StationInput } from './railKit.jsx'
 
-// Suggestions before and while typing. A place by name, address or postcode; stations and bus stops are found on the phone.
+// Suggestions before and while typing. A place by name, address or postcode; stations, bus stops and shops are found on the phone.
 export default function PlacePicker({ label, position, recent, here, onPick }) {
   const { t } = useI18n()
   const [query, setQuery] = useState('')
@@ -27,6 +27,7 @@ export default function PlacePicker({ label, position, recent, here, onPick }) {
   }, [])
   const text = query.trim()
   const places = usePlaces(text)
+  const shops = useShops(text, position)
   const saved = useSavedStops().items
 
   const sections = useMemo(() => {
@@ -42,11 +43,11 @@ export default function PlacePicker({ label, position, recent, here, onPick }) {
       ...suggest(recent, text, 2).map(icon('clock')),
       ...searchStations(lists.stations, text, 2).map((s) => ({ name: s.name, detail: `MRT · ${s.codes.join(' / ')}`, icon: 'train', lat: s.lat, lng: s.lng })),
       ...suggest(POPULAR, text, 2).map(icon('star')),
-      ...places.list.map(icon('pin')),
+      ...shopsAndPlaces(shops.list, places.list).map(icon('pin')),
       ...searchStops(lists.stops, text, position, 3).map(asStop),
     ])
     return list.length ? [{ list }] : []
-  }, [text, lists, places.list, recent, saved, position])
+  }, [text, lists, places.list, shops.list, recent, saved, position])
 
   return (
     <>
@@ -66,12 +67,12 @@ export default function PlacePicker({ label, position, recent, here, onPick }) {
           </ul>
         </section>
       ))}
-      {!sections.length && (places.waiting || text.length < MIN_LETTERS) && (
+      {!sections.length && (places.waiting || shops.waiting || text.length < MIN_LETTERS) && (
         <p className="muted mt-4 font-semibold" role="status">
           {t('near.loading')}
         </p>
       )}
-      {!sections.length && !places.waiting && text.length >= MIN_LETTERS && (
+      {!sections.length && !places.waiting && !shops.waiting && text.length >= MIN_LETTERS && (
         <p className="muted mt-4 font-semibold" role="status">
           {t(places.failed ? 'plan.searchFailed' : 'plan.noPlace')}
         </p>

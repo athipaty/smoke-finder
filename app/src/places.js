@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { filesOf, searchShops, wordsOf } from '../../src/shops.js'
 import { searchPlaces } from './api.js'
+import { metresBetween } from './format.js'
 import { remember } from './planLogic.js'
 import { load, save, KEYS } from './storage.js'
 
@@ -28,6 +30,50 @@ export function usePlaces(text) {
   }, [text, ask])
   // While the next answer is on its way the last one stays, so the list doesn't jump.
   return { list: ask ? found.list : [], waiting: ask && found.q !== text, failed: found.failed }
+}
+
+// Shops and other places by name, found on the phone in small files
+// (scripts/build-shops.js) by the first two letters: { list, waiting }
+const files = new Map() // two letters -> its shops, or the promise of them
+function shopFile(f) {
+  if (!files.has(f))
+    files.set(
+      f,
+      fetch(`/shops/${f}.json`)
+        .then((res) => (res.ok && res.headers.get('content-type')?.includes('json') ? res.json() : []))
+        .then(
+          (list) => (files.set(f, list), list),
+          () => (files.delete(f), []), // no signal: tried again at the next letter
+        ),
+    )
+  return files.get(f)
+}
+export function useShops(text, position) {
+  const need = filesOf(text).slice(0, 4).join()
+  const [ready, setReady] = useState({ need: '', shops: [] })
+  useEffect(() => {
+    if (!need) return
+    let cancelled = false
+    Promise.all(need.split(',').map(shopFile)).then((lists) => {
+      if (cancelled) return
+      const all = new Map(lists.flat().map((s) => [s.join('|'), s])) // one shop is in the file of each of its words
+      setReady({ need, shops: [...all.values()] })
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [need])
+  const list = useMemo(() => (need ? searchShops(ready.shops, text, position && ((p) => metresBetween(position, p))) : []), [ready, need, text, position])
+  return { list, waiting: Boolean(need) && ready.need !== need }
+}
+
+// Shops and what the server found, without the same one twice. A chain: the
+// nearest shops first; otherwise buildings and streets come first.
+export function shopsAndPlaces(shops, places) {
+  const key = (name) => wordsOf(name).join('')
+  const rest = places.filter((p) => !shops.some((s) => key(p.name).startsWith(key(s.name)) && metresBetween(s, p) < 120))
+  const chain = shops.length > 1 && key(shops[0].name) === key(shops[1].name)
+  return chain || !rest.length ? [...shops, ...rest] : [...rest.slice(0, 2), ...shops, ...rest.slice(2)]
 }
 
 // The places someone went to before, on this phone only.

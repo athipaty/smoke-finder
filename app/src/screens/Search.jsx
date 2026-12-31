@@ -5,10 +5,11 @@ import { BusBoard, Screen, busUrl, usePins, useQuickPosition, useSavedStops, use
 import { StationRow, stationUrl } from '../components/railKit.jsx'
 import { PlaceRow } from '../components/PlacePicker.jsx'
 import Icon from '../components/Icon.jsx'
+import { distanceText, metresBetween } from '../format.js'
 import { useGeo } from '../geo.jsx'
 import { useI18n } from '../i18n/index.jsx'
 import { onlyOnce, suggest } from '../planLogic.js'
-import { recentPlaces, rememberPlace, usePlaces } from '../places.js'
+import { recentPlaces, rememberPlace, shopsAndPlaces, usePlaces, useShops } from '../places.js'
 import { POPULAR } from '../popularPlaces.js'
 import { searchStations } from '../railLogic.js'
 import { loadNetwork } from '../railNetwork.js'
@@ -48,8 +49,9 @@ export default function Search() {
   // Places to go to; a bus number or stop code is not one.
   const word = /[a-z]/i.test(text) && !bus ? text : ''
   const places = usePlaces(word)
+  const shops = useShops(word, position)
   const navigate = useNavigate()
-  const goals = useMemo(() => onlyOnce([...suggest(recentPlaces(), word, 2), ...suggest(POPULAR, word, 2), ...places.list]).slice(0, 4), [word, places.list])
+  const goals = useMemo(() => onlyOnce([...suggest(recentPlaces(), word, 2), ...suggest(POPULAR, word, 2), ...shopsAndPlaces(shops.list, places.list)]).slice(0, 6), [word, places.list, shops.list])
   const goTo = (place) => {
     rememberPlace(place)
     navigate('/plan', { state: { to: place } })
@@ -120,12 +122,12 @@ export default function Search() {
           <h2 className="section mt-5">{t('go.quick')}</h2>
           <ul className="card mt-2 overflow-hidden">
             {goals.map((p, i) => (
-              <PlaceRow key={`${p.name}/${i}`} icon="directions" name={p.name} detail={p.detail} typed={word} onClick={() => goTo(p)} />
+              <PlaceRow key={`${p.name}/${i}`} icon="directions" name={p.name} detail={p.detail} far={position && distanceText(metresBetween(position, p))} typed={word} onClick={() => goTo(p)} />
             ))}
           </ul>
         </>
       )}
-      {text && stops && !found.length && !trains.length && !goals.length && !places.waiting && !bus && <p className="muted mt-5 font-semibold">{t('bus.noResult')}</p>}
+      {text && stops && !found.length && !trains.length && !goals.length && !places.waiting && !shops.waiting && !bus && <p className="muted mt-5 font-semibold">{t('bus.noResult')}</p>}
       {found.length > 0 && <BusBoard id="search" key={text} sections={[{ stops: found }]} position={position} nameOf={nameOf} autoOpen={found.length === 1} saved={saved} pins={pins} />}
     </Screen>
   )
