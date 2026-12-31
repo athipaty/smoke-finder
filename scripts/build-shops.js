@@ -9,7 +9,7 @@ const OUT = join(import.meta.dirname, '..', 'app', 'public', 'shops')
 const API = process.env.SMOKE_API ?? 'https://center-kitchen-backend.onrender.com/api/smoke/transport'
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter']
 const AMENITIES = 'restaurant|cafe|fast_food|food_court|bar|pub|ice_cream|clinic|hospital|doctors|dentist|pharmacy|veterinary|bank|school|college|university|kindergarten|childcare|library|cinema|theatre|arts_centre|community_centre|marketplace|post_office|police|place_of_worship|courthouse|townhall|events_venue|nightclub|language_school|music_school|training'
-const LEISURE = 'fitness_centre|sports_centre|park|garden|nature_reserve|bowling_alley|stadium|swimming_pool|water_park|dance|amusement_arcade|playground'
+const LEISURE = 'fitness_centre|sports_centre|park|garden|nature_reserve|bowling_alley|stadium|swimming_pool|water_park|dance|amusement_arcade'
 
 async function overpass(query) {
   for (let i = 1; ; i++) {
@@ -52,10 +52,11 @@ for (const el of places) {
   const p = el.center ?? el
   const latin = /[a-z0-9]/i.test(t.name)
   const name = (latin ? t.name : t['name:en'] ?? '').trim()
+  if (/\bRC\b|\bRN\b|residents['’]? ?(committee|network|corner)/i.test(name)) continue // many, and nobody travels there by name
   if (!name || name.length > 80 || !p.lat || t.shop === 'vacant' || t.shop === 'no') continue
   const mall = t.shop !== 'mall' && malls.find((m) => m.name !== name && m.rings.some((r) => inside(p, r)))
   const street = t['addr:street'] && [t['addr:housenumber'], t['addr:street']].filter(Boolean).join(' ')
-  const detail = mall ? mall.name : street || nearestStop(p)
+  const detail = mall ? mall.name : street || `~${nearestStop(p)}` // ~: near this bus stop
   // The same place drawn twice, as a point and as a building.
   const key = `${wordsOf(name).join('')}/${p.lat.toFixed(3)}/${p.lon.toFixed(3)}`
   if (seen.has(key)) {

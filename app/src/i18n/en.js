@@ -442,6 +442,7 @@ export default {
   'rail.exits': "Exits and bus stops",
   'rail.exitNoStop': "No bus stop close by",
   'plan.trainsGone': "The last {line} train from {place} will be gone (LTA timetable)",
+  'plan.nearStop': "Near {place}",
   'bus.source': "Bus and train data from LTA (DataMall, data.gov.sg). ~ means a timetable time, not live. Times can change.",
 
   'check.why': "Why this answer?",

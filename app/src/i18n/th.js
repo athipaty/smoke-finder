@@ -481,6 +481,7 @@ export default {
   'rail.exits': "ทางออกและป้ายรถเมล์",
   'rail.exitNoStop': "ไม่มีป้ายรถเมล์ใกล้ ๆ",
   'plan.trainsGone': "รถไฟสาย {line} ขบวนสุดท้ายจาก {place} จะออกไปแล้ว (ตาราง LTA)",
+  'plan.nearStop': "ใกล้ {place}",
   'bus.source': "ข้อมูลรถเมล์และรถไฟจาก LTA (DataMall, data.gov.sg) เครื่องหมาย ~ คือเวลาตามตาราง ไม่ใช่เวลาจริง เวลาอาจเปลี่ยนแปลงได้",
 
   'check.why': "ทำไมถึงได้คำตอบนี้?",

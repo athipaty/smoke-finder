@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { asOnMap, filesOf, searchShops, wordsOf } from '../../src/shops.js'
 import { searchPlaces } from './api.js'
 import { metresBetween } from './format.js'
+import { useI18n } from './i18n/index.jsx'
 import { remember } from './planLogic.js'
 import { load, save, KEYS } from './storage.js'
 
@@ -49,6 +50,7 @@ function shopFile(f) {
   return files.get(f)
 }
 export function useShops(typed, position) {
+  const { t } = useI18n()
   const text = asOnMap(typed)
   const need = filesOf(text).slice(0, 4).join()
   const [ready, setReady] = useState({ need: '', shops: [] })
@@ -64,7 +66,11 @@ export function useShops(typed, position) {
       cancelled = true
     }
   }, [need])
-  const list = useMemo(() => (need ? searchShops(ready.shops, text, position && ((p) => metresBetween(position, p))) : []), [ready, need, text, position])
+  const list = useMemo(() => {
+    if (!need) return []
+    const found = searchShops(ready.shops, text, position && ((p) => metresBetween(position, p)))
+    return found.map((s) => (s.detail.startsWith('~') ? { ...s, detail: t('plan.nearStop', { place: s.detail.slice(1) }) } : s))
+  }, [ready, need, text, position, t])
   return { list, waiting: Boolean(need) && ready.need !== need }
 }
 
