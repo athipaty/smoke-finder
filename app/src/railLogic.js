@@ -66,7 +66,7 @@ export function stationsNear(stations, point, limit = 3, metres = 2500) {
 export function searchStations(stations, query, limit = 8) {
   const q = plain(query.replace(/\b(mrt|lrt|station)\b/gi, ''))
   if (!q) return []
-  const rank = (s) => (s.codes.some((c) => c.toLowerCase() === q) ? 0 : s.text.startsWith(q) ? 1 : s.text.includes(q) || s.codes.some((c) => c.toLowerCase().startsWith(q)) ? 2 : 9)
+  const rank = (s) => (s.codes.some((c) => c.toLowerCase() === q) ? 0 : s.text.startsWith(q) ? 1 : (q.length > 2 && s.text.includes(q)) || s.codes.some((c) => c.toLowerCase().startsWith(q)) ? 2 : 9)
   return stations
     .map((s) => [rank(s), s])
     .filter(([r]) => r < 9)

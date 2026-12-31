@@ -90,3 +90,10 @@ test('around the loop: one train, though LTA cuts it in pieces', () => {
   assert.deepEqual(trainsBetween(net, day, 'CC', 1, 2, 99999), [], 'the last one has gone')
   assert.equal(trainsBetween(net, day, 'CC', 1, 9, 0), null)
 })
+
+test('two letters in the middle of a name are not that station', () => {
+  const S = [{ name: 'Tanah Merah', text: 'tanahmerah', codes: ['EW4'] }]
+  assert.deepEqual(searchStations(S, 'h&m'), [])
+  assert.equal(searchStations(S, 'merah').length, 1)
+  assert.equal(searchStations(S, 'ta').length, 1)
+})

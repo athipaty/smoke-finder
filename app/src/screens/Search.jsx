@@ -11,6 +11,7 @@ import { useI18n } from '../i18n/index.jsx'
 import { onlyOnce, suggest } from '../planLogic.js'
 import { recentPlaces, rememberPlace, shopsAndPlaces, usePlaces, useShops } from '../places.js'
 import { POPULAR } from '../popularPlaces.js'
+import { asOnMap } from '../../../src/shops.js'
 import { searchStations } from '../railLogic.js'
 import { loadNetwork } from '../railNetwork.js'
 
@@ -47,7 +48,8 @@ export default function Search() {
   const found = useMemo(() => (stops && text ? searchStops(stops, text, position) : []), [stops, text, position])
 
   // Places to go to; a bus number or stop code is not one.
-  const word = /[a-z]/i.test(text) && !bus ? text : ''
+  // "711" is the shop too.
+  const word = asOnMap(text) !== text || (/[a-z]/i.test(text) && !bus) ? text : ''
   const places = usePlaces(word)
   const shops = useShops(word, position)
   const navigate = useNavigate()
