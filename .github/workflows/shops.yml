@@ -1,0 +1,37 @@
+# Shops and other places for the search (scripts/build-shops.js) from
+# OpenStreetMap, saved on the branch it runs on. Never on main by itself: what is
+# on main is live. Run it again now and then, on a work branch, for new shops.
+name: Shops
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['scripts/build-shops.js', 'src/shops.js', '.github/workflows/shops.yml']
+
+concurrency:
+  group: shops
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  shops:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - run: node scripts/build-shops.js
+
+      - name: Save them on this branch
+        if: github.ref != 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/public/shops
+          git diff --cached --quiet || { git commit -qm "Shops for the search" && git pull -q --rebase && git push -q; }

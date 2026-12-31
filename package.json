@@ -13,6 +13,7 @@
     "data": "npm run fetch && npm run build:data",
     "lines": "node scripts/build-bus-lines.js",
     "exits": "node scripts/build-exits.js",
+    "shops": "node scripts/build-shops.js",
     "import": "node --env-file-if-exists=.env scripts/import-mongo.js",
     "import:operators": "node --env-file-if-exists=.env scripts/import-operator-spots.js",
     "check": "node src/cli.js",
