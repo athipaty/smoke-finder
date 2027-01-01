@@ -160,7 +160,7 @@ Use build + preview, not the dev server, for pictures: it showed old files.
 - On every open stop more than 300 m away (map, Search, Nearby, My buses): opens "Where to?" with that stop filled in.
   App only, no server change. Each tap searches again; coming back from a bus page doesn't (`usedKey` in `Plan.jsx`).
 
-### Easier to use (built 1 January 2027, not live yet)
+### Easier to use (live since 1 January 2027)
 - **Home and Work** on the first screen (`Goals.jsx`, `/place?set=home`): set once, then one tap to the fastest ways. Kept on the
   phone (`sf.home`, `sf.work`), changed or removed in Settings.
 - **One search** (`/search`), opened from the same box on Nearby and MRT; no Search tab, four tabs left. "Go to" on top,
