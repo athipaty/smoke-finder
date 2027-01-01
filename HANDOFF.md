@@ -167,7 +167,7 @@ Use build + preview, not the dev server, for pictures: it showed old files.
   "Bus and train times" under it. Postcodes work too.
 - At a bus stop only "Fastest way here". `/go` (direct buses only) still opens by address, but no button leads there.
 
-### Hold on the map to go anywhere (built 1 January 2027, not live yet)
+### Hold on the map to go anywhere (live since 1 January 2027)
 - `Hold` in `StopsMap.jsx`: a long press (or right click) puts a red pin, named after the nearest bus stop within 500 m, with
   "Fastest way here". The hint on the map goes away after the first pin (`sf.mapPinned`). Not outside the server's limits for trips.
 
