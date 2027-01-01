@@ -4,7 +4,7 @@ import { useI18n } from '../i18n/index.jsx'
 // Privacy notice and terms of use. Kept in English (the version that applies);
 // other languages show a short note saying so. Every statement here must match
 // what the app and backend actually do: update this page when they change.
-const UPDATED = '30 December 2026'
+const UPDATED = '1 January 2027'
 
 const SECTIONS = [
   {
@@ -23,7 +23,7 @@ const SECTIONS = [
     body: [
       'When you check a spot, look for bus stops or smoking spots near you, add a spot or ask for a walking route, the app sends your location to our server to look up the rules there. We do not keep it, except in the cases below.',
       'If you add a spot, its position is stored and shown to everyone. If you send a problem report and tick "Include my location", that location is stored with the report. If you turn on rule-change alerts, the positions of your saved spots are stored until you turn alerts off. If you ask to be told when a bus is close, we store the bus number, the bus stop and your browser\'s push address until the notification is sent or you cancel it, and never longer than about 2 hours.',
-      'If you ask for a trip ("Where to?"), where you start and where you go are sent to our server and passed on to OneMap to find the way. Our server keeps the answer for 2 minutes, not linked to you. The last places you chose are kept on your phone only.',
+      'If you ask for a trip ("Where to?"), where you start and where you go are sent to our server and passed on to OneMap to find the way. Our server keeps the answer for 2 minutes, not linked to you. The last places you chose, and your home and work if you set them, are kept on your phone only; a place is sent when you ask for the way there.',
       'If you search for a place, the words you type are sent to our server and passed on to OneMap to find it. We do not keep them.',
       'Your location is sent inside the request, not in the web address, so it is not written to our hosting provider’s request logs. Those logs (kept for a short time by Render) contain technical details such as the time, the page asked for and the network (IP) address.',
     ],
@@ -69,7 +69,7 @@ const SECTIONS = [
     title: 'Things kept only on your phone',
     icon: '📱',
     body: [
-      'Your saved spots, buses and bus stops, language, your answer to the age question and similar settings stay in your browser on your phone. So does your last Nearby list (up to 7 days old), and the map data around the last 5 places you checked (up to 30 days old), so the app works when you have no signal. Clearing the browser data for this site removes them.',
+      'Your saved spots, buses and bus stops, home and work, language, your answer to the age question and similar settings stay in your browser on your phone. So does your last Nearby list (up to 7 days old), and the map data around the last 5 places you checked (up to 30 days old), so the app works when you have no signal. Clearing the browser data for this site removes them.',
     ],
   },
   {

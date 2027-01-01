@@ -41,7 +41,7 @@ Both on branch `claude/elegant-darwin-ccnxe1`. Live app: https://smoke-finder-ei
 - **Nearby** `/`: stops within 500 m, nearest one open. Asks for location only after a tap.
 - **My buses** `/my`: pinned buses, saved stops, alerts that are on.
 - **Map** `/stops`: every bus stop; tap one for its times.
-- **Search** `/search`: a bus number, or a stop by name, road or 5-digit code. Runs on the phone.
+- **Search** `/search` (from the box on Nearby and MRT): a place to go to, a bus number, or a stop by name, road or 5-digit code. Runs on the phone.
 - **Bus page** `/bus?no=143&stop=09023`: next buses, first and last bus, whole route, and
   "Tell me 3 / 5 / 10 min before" (one notification, works with the phone locked).
 - **Buses to** `/go?to=22222`: buses from near you straight to a stop, first to arrive on top. Opened from
@@ -159,6 +159,13 @@ Use build + preview, not the dev server, for pictures: it showed old files.
 ### "Fastest way here" at a bus stop (live since 1 January 2027)
 - On every open stop more than 300 m away (map, Search, Nearby, My buses): opens "Where to?" with that stop filled in.
   App only, no server change. Each tap searches again; coming back from a bus page doesn't (`usedKey` in `Plan.jsx`).
+
+### Easier to use (built 1 January 2027, not live yet)
+- **Home and Work** on the first screen (`Goals.jsx`, `/place?set=home`): set once, then one tap to the fastest ways. Kept on the
+  phone (`sf.home`, `sf.work`), changed or removed in Settings.
+- **One search** (`/search`), opened from the same box on Nearby and MRT; no Search tab, four tabs left. "Go to" on top,
+  "Bus and train times" under it. Postcodes work too.
+- At a bus stop only "Fastest way here". `/go` (direct buses only) still opens by address, but no button leads there.
 
 ### Station exits
 - `npm run exits` (GitHub job "Station exits", work branches only) turns LTA's exit list on data.gov.sg into `app/public/exits.json`. Run it again when a station opens.

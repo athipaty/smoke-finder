@@ -7,7 +7,6 @@ const TABS = [
   { to: '/mrt', label: 'tab.mrt', icon: 'train' },
   { to: '/my', label: 'tab.my', icon: 'pushpin' },
   { to: '/stops', label: 'tab.map', icon: 'map' },
-  { to: '/search', label: 'tab.search', icon: 'search' },
 ]
 
 export default function TabBar() {

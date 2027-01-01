@@ -32,6 +32,6 @@ run('18-express','/search',{},async p=>{await p.locator('input').fill('14e');awa
 run('13-check','/check',{},async p=>{if(E)ok('smoking asks age, no tabs',await V(p,"I'm 21 or older")&&!(await p.locator('nav').count()))}),
 run('15-go','/go?to=22222',{},async p=>{await p.waitForTimeout(500);const n=await p.locator('main li').count();ok('rides',n===3,(await p.locator('main li').first().innerText()).replace(/\n/g,' | '))}),
 run('16-go-here','/go?to=09023'),
-run('17-quick','/',{},async p=>{await p.locator('main li button[aria-expanded]+button').first().click();await p.waitForTimeout(300);ok('quick chip',await p.locator('a[href="/go?to=09023"]').count()>=1)}),
+run('17-quick','/',{},async p=>{await p.locator('main li button[aria-expanded]+button').first().click();await p.waitForTimeout(300);ok('quick chip',await p.locator('main nav a[href="/plan"]').count()>=1)}),
 run('14-down','/',{},async p=>{await p.route('**/arrivals',r=>r.abort());await p.evaluate(()=>dispatchEvent(new Event('online')));await p.waitForTimeout(600);if(E)ok('keeps times',await V(p,"Couldn't update")&&await V(p,'To Bedok Int'))})
 ]);await b.close()})()

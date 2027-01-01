@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Screen, useQuickPosition } from '../components/busKit.jsx'
-import { Badge, NextTrains, RailWait, StationInput, StationNow, StationRow, TrainStatus, stationUrl, tripUrl, useRail, useRailStatus } from '../components/railKit.jsx'
+import { Badge, NextTrains, RailWait, StationNow, StationRow, TrainStatus, stationUrl, useRail, useRailStatus } from '../components/railKit.jsx'
+import { SearchLink } from '../components/Goals.jsx'
 import Icon from '../components/Icon.jsx'
 import { useGeo } from '../geo.jsx'
 import { useI18n } from '../i18n/index.jsx'
-import { LINES, disrupted, lineOf, searchStations, stationsNear } from '../railLogic.js'
+import { LINES, disrupted, lineOf, stationsNear } from '../railLogic.js'
 
 let lastLine = null // still open after looking at a station
 
@@ -16,11 +17,9 @@ export default function Mrt() {
   const position = useQuickPosition(geo.coords)
   const rail = useRail()
   const status = useRailStatus()
-  const [query, setQuery] = useState('')
   const [line, setLine] = useState(lastLine)
   const { net } = rail
   const near = useMemo(() => (net && position ? stationsNear(net.stations, position) : []), [net, position])
-  const found = net && query.trim() ? searchStations(net.stations, query) : null
   const lines = useMemo(() => net && Object.keys(LINES).filter((l) => net.stations.some((s) => s.codes.some((c) => lineOf(c) === l))), [net])
   const onLine = useMemo(() => {
     if (!net || !line) return []
@@ -31,19 +30,9 @@ export default function Mrt() {
   return (
     <Screen title={t('tab.mrt')}>
       <TrainStatus status={status} />
-      <StationInput value={query} onChange={setQuery} label={t('rail.where')} />
+      <SearchLink />
       {!net && <RailWait rail={rail} />}
-      {found &&
-        (found.length ? (
-          <ul className="card mt-3 overflow-hidden">
-            {found.map((s) => (
-              <StationRow key={s.i} station={s} to={tripUrl(s)} status={status} />
-            ))}
-          </ul>
-        ) : (
-          <p className="muted mt-5 font-semibold">{t('rail.unknown')}</p>
-        ))}
-      {net && !found && (
+      {net && (
         <>
           <h2 className="section mt-5">{t('rail.near')}</h2>
           {near.length > 0 ? (

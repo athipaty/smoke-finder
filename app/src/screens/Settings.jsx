@@ -1,13 +1,20 @@
+import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import InstallCard from '../components/InstallCard.jsx'
 import Icon from '../components/Icon.jsx'
 import { TrainAlert } from '../components/busKit.jsx'
+import { OWN, ownPlace, ownPlaceUrl, setOwnPlace } from '../places.js'
 import { LanguagePicker, useI18n } from '../i18n/index.jsx'
 
 export default function Settings() {
   const { t } = useI18n()
   const navigate = useNavigate()
   const location = useLocation()
+  const [own, setOwn] = useState(() => OWN.map((which) => ({ which, place: ownPlace(which) })))
+  const remove = (which) => {
+    setOwnPlace(which, null)
+    setOwn(own.map((x) => (x.which === which ? { which, place: null } : x)))
+  }
   const row = 'flex items-center gap-3 px-4 py-4 font-bold'
   return (
     <main className="screen">
@@ -20,6 +27,22 @@ export default function Settings() {
           <span>{t('common.language')}</span>
           <LanguagePicker />
         </div>
+        {own.map(({ which, place }) => (
+          <div key={which} className="flex items-center">
+            <Link to={ownPlaceUrl(which)} className={`${row} min-w-0 flex-1`}>
+              <Icon name={which} className="h-5 w-5 text-go dark:text-go-dark" />
+              <span className="min-w-0 flex-1">
+                <span className="block">{t(`place.${which}`)}</span>
+                <span className={`block truncate text-sm font-semibold ${place ? 'muted' : 'text-go dark:text-go-dark'}`}>{place?.name ?? t('place.set')}</span>
+              </span>
+            </Link>
+            {place && (
+              <button type="button" onClick={() => remove(which)} aria-label={t('place.remove', { place: t(`place.${which}`) })} className="muted flex h-12 w-12 shrink-0 items-center justify-center">
+                <Icon name="close" />
+              </button>
+            )}
+          </div>
+        ))}
         <div className="px-4 py-4">
           <h2 className="mb-1 flex items-center gap-3 font-bold">
             <Icon name="train" className="h-5 w-5 text-go dark:text-go-dark" />

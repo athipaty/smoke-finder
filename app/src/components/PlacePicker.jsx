@@ -3,8 +3,8 @@ import { searchStops } from '../busLogic.js'
 import { loadStops } from '../busStops.js'
 import { distanceText, metresBetween } from '../format.js'
 import { useI18n } from '../i18n/index.jsx'
-import { onlyOnce, suggest } from '../planLogic.js'
-import { MIN_LETTERS, shopsAndPlaces, usePlaces, useShops } from '../places.js'
+import { onlyOnce, samePlace, suggest } from '../planLogic.js'
+import { MIN_LETTERS, OWN, ownPlace, shopsAndPlaces, usePlaces, useShops } from '../places.js'
 import { POPULAR } from '../popularPlaces.js'
 import { searchStations } from '../railLogic.js'
 import { loadNetwork } from '../railNetwork.js'
@@ -12,8 +12,38 @@ import { stopPlace, useSavedStops } from './busKit.jsx'
 import Icon from './Icon.jsx'
 import { StationInput } from './railKit.jsx'
 
+const withIcon = (name) => (p) => ({ ...p, icon: name })
+const asStop = (s) => ({ ...stopPlace(s), icon: 'bus' })
+export const asStation = (s) => ({ name: s.name, detail: `MRT · ${s.codes.join(' / ')}`, icon: 'train', lat: s.lat, lng: s.lng })
+
+// Before typing: home and work, the last places, saved stops, popular places.
+export function firstIdeas(recent, saved, t, own = true) {
+  const mine = own ? OWN.map((which) => ({ which, place: ownPlace(which) })).filter((x) => x.place) : []
+  return [
+    { list: mine.map(({ which, place }) => ({ ...place, icon: which, label: t(`place.${which}`) })) },
+    { title: 'plan.recent', list: recent.filter((p) => !mine.some((x) => samePlace(x.place, p))).map(withIcon('clock')) },
+    { title: 'bus.saved', list: saved.slice(0, 5).map(asStop) },
+    { title: 'plan.popular', list: POPULAR.slice(0, 8).map(withIcon('star')) },
+  ].filter((s) => s.list.length)
+}
+
+// Lists of places to choose from, each with its own heading.
+export function PlaceSections({ sections, typed, position, onPick }) {
+  const { t } = useI18n()
+  return sections.map((section, k) => (
+    <section key={section.title ?? k}>
+      {section.title && <h2 className="section mt-5">{t(section.title)}</h2>}
+      <ul className="card mt-3 overflow-hidden">
+        {section.list.map((p, i) => (
+          <PlaceRow key={`${p.name}/${i}`} icon={p.icon} name={p.label ?? p.name} detail={p.label ? p.name : p.detail} typed={typed} far={position && distanceText(metresBetween(position, p))} onClick={() => onPick({ name: p.name, detail: p.detail, lat: p.lat, lng: p.lng })} />
+        ))}
+      </ul>
+    </section>
+  ))
+}
+
 // Suggestions before and while typing. A place by name, address or postcode; stations, bus stops and shops are found on the phone.
-export default function PlacePicker({ label, position, recent, here, onPick }) {
+export default function PlacePicker({ label, position, recent, here, own, onPick }) {
   const { t } = useI18n()
   const [query, setQuery] = useState('')
   const [lists, setLists] = useState({ stations: [], stops: [] })
@@ -31,23 +61,16 @@ export default function PlacePicker({ label, position, recent, here, onPick }) {
   const saved = useSavedStops().items
 
   const sections = useMemo(() => {
-    const asStop = (s) => ({ ...stopPlace(s), icon: 'bus' })
-    const icon = (name) => (p) => ({ ...p, icon: name })
-    if (!text)
-      return [
-        { title: 'plan.recent', list: recent.map(icon('clock')) },
-        { title: 'bus.saved', list: saved.slice(0, 5).map(asStop) },
-        { title: 'plan.popular', list: POPULAR.slice(0, 8).map(icon('star')) },
-      ].filter((s) => s.list.length)
+    if (!text) return firstIdeas(recent, saved, t, own)
     const list = onlyOnce([
-      ...suggest(recent, text, 2).map(icon('clock')),
-      ...searchStations(lists.stations, text, 2).map((s) => ({ name: s.name, detail: `MRT · ${s.codes.join(' / ')}`, icon: 'train', lat: s.lat, lng: s.lng })),
-      ...suggest(POPULAR, text, 2).map(icon('star')),
-      ...shopsAndPlaces(shops.list, places.list).map(icon('pin')),
+      ...suggest(recent, text, 2).map(withIcon('clock')),
+      ...searchStations(lists.stations, text, 2).map(asStation),
+      ...suggest(POPULAR, text, 2).map(withIcon('star')),
+      ...shopsAndPlaces(shops.list, places.list).map(withIcon('pin')),
       ...searchStops(lists.stops, text, position, 3).map(asStop),
     ])
     return list.length ? [{ list }] : []
-  }, [text, lists, places.list, shops.list, recent, saved, position])
+  }, [text, lists, places.list, shops.list, recent, saved, position, t, own])
 
   return (
     <>
@@ -57,16 +80,7 @@ export default function PlacePicker({ label, position, recent, here, onPick }) {
           <PlaceRow icon="locate" name={t('plan.here')} onClick={() => onPick(null)} />
         </ul>
       )}
-      {sections.map((section, k) => (
-        <section key={section.title ?? k}>
-          {section.title && <h2 className="section mt-5">{t(section.title)}</h2>}
-          <ul className="card mt-3 overflow-hidden">
-            {section.list.map((p, i) => (
-              <PlaceRow key={`${p.name}/${i}`} icon={p.icon} name={p.name} detail={p.detail} typed={text} far={position && distanceText(metresBetween(position, p))} onClick={() => onPick({ name: p.name, detail: p.detail, lat: p.lat, lng: p.lng })} />
-            ))}
-          </ul>
-        </section>
-      ))}
+      <PlaceSections sections={sections} typed={text} position={position} onPick={onPick} />
       {!sections.length && (places.waiting || shops.waiting || text.length < MIN_LETTERS) && (
         <p className="muted mt-4 font-semibold" role="status">
           {t('near.loading')}

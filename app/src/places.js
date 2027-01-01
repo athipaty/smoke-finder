@@ -97,3 +97,16 @@ export function rememberPlace(place) {
   save(KEYS.places, JSON.stringify(next))
   return next
 }
+
+// Home and work, on this phone only: { name, detail, lat, lng }, or null.
+export const OWN = ['home', 'work']
+export const ownPlaceUrl = (which) => `/place?set=${which}`
+export function ownPlace(which) {
+  try {
+    const p = JSON.parse(load(KEYS[which]) ?? 'null')
+    return p?.name && p.lat && p.lng ? p : null
+  } catch {
+    return null
+  }
+}
+export const setOwnPlace = (which, place) => save(KEYS[which], JSON.stringify(place))

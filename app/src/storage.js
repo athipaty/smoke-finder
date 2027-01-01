@@ -25,6 +25,8 @@ export const KEYS = {
   installSnoozed: 'sf.installSnoozed',
   lastNearby: 'sf.lastNearby', // last Nearby results, for use without signal
   places: 'sf.places', // places looked up in "Where to?"
+  home: 'sf.home', // where home and work are, for one tap to get there
+  work: 'sf.work',
   planBusOnly: 'sf.planBusOnly', // '1': "Where to?" without trains
   busStops: 'sf.busStops', // saved bus stops
   busPins: 'sf.busPins', // pinned buses: one number at one stop
