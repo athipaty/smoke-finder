@@ -150,10 +150,10 @@ Use build + preview, not the dev server, for pictures: it showed old files.
 - Suggestions: recent places, saved stops and `popularPlaces.js` before typing; stations, stops and places while typing (`places.js`, `PlacePicker.jsx`), also in the Search tab.
 - `dev-checks/plan.cjs` runs as if it is 8:10 in the morning, with a made-up train timetable.
 
-### "Bus only" in "Where to?" (built 1 January 2027, not live yet)
+### "Bus only" in "Where to?" (live since 1 January 2027)
 - Two buttons under From and To; the choice stays on the phone. `/transport/plan` takes `busOnly: true` and asks
   OneMap once, for buses only. With an older server the app leaves out the trips with a train itself.
-- Put the server live first, then the app. OneMap's real bus-only answer was not seen yet: try it after the server.
+- OneMap's real answers were checked: Raffles Place to Bishan gives 57+88, 167+166+54 and 54.
 - Tests run on GitHub before the app's packages are installed: a file that `test/` uses must not import React.
 
 ### Station exits
