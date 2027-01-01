@@ -398,6 +398,7 @@ export default {
   'go.title': "前往",
   'go.quick': "前往",
   'go.link': "哪路公交到这里？",
+  'go.fastest': "到这里最快的路线",
   'go.walk': "步行 {d}",
   'go.off': "坐 {n} 站，在 {place} 下车",
   'go.off1': "坐 1 站，在 {place} 下车",

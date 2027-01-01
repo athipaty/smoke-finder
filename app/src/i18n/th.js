@@ -398,6 +398,7 @@ export default {
   'go.title': "รถไปยัง",
   'go.quick': "ไปที่",
   'go.link': "รถสายไหนมาที่นี่?",
+  'go.fastest': "เส้นทางที่เร็วที่สุดมาที่นี่",
   'go.walk': "เดิน {d}",
   'go.off': "{n} ป้าย ลงที่ {place}",
   'go.off1': "1 ป้าย ลงที่ {place}",

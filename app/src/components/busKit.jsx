@@ -8,6 +8,7 @@ import { loadStops } from '../busStops.js'
 import { distanceText, metresBetween } from '../format.js'
 import { useI18n } from '../i18n/index.jsx'
 import { load, save, KEYS } from '../storage.js'
+import { rememberPlace } from '../places.js'
 import Icon from './Icon.jsx'
 
 const MAX_OPEN = 5 // the server answers for up to 15 stops at once: these and the pins
@@ -41,6 +42,9 @@ export function useKept(key, idOf, max) {
 export const stopId = (s) => s.code
 export const pinId = (p) => `${p.stop.code}/${p.no}`
 export const plainStop = ({ code, name, road, lat, lng }) => ({ code, name, road, lat, lng })
+
+// A stop as a place to go to in "Where to?".
+export const stopPlace = (s) => ({ name: s.name, detail: `${s.road} · ${s.code}`, lat: s.lat, lng: s.lng })
 
 export const usePins = () => useKept(KEYS.busPins, pinId, MAX_PINS)
 export const useSavedStops = () => useKept(KEYS.busStops, stopId, MAX_SAVED)
@@ -254,6 +258,7 @@ export function Deck({ bus }) {
 
 export function StopCard({ stop, open, onToggle, saved, onSave, times, failed, nowMs, nameOf, pins }) {
   const { t } = useI18n()
+  const far = stop.distanceM == null || stop.distanceM > 300 // not a stop you can walk to
   const services = soonestFirst(coming(times?.services, nowMs))
   const idle = (times?.services ?? []).filter((s) => !services.some((x) => x.no === s.no))
   return (
@@ -282,11 +287,17 @@ export function StopCard({ stop, open, onToggle, saved, onSave, times, failed, n
           <Icon name="star" filled={saved} className="h-6 w-6" />
         </button>
       </div>
+      {/* At once: it needs no bus times. */}
+      {open && far && (
+        <Link to="/plan" state={{ to: stopPlace(stop) }} onClick={() => rememberPlace(stopPlace(stop))} className="link flex items-center gap-2 border-t border-stone-100 px-4 py-3 text-sm dark:border-stone-800">
+          <Icon name="directions" className="h-5 w-5" />
+          {t('go.fastest')}
+        </Link>
+      )}
       {open &&
         (times ? (
           <>
-            {/* Not for a stop you can walk to. */}
-            {(stop.distanceM == null || stop.distanceM > 300) && (
+            {far && (
               <Link to={goUrl(stop.code)} className="link flex items-center gap-2 border-t border-stone-100 px-4 py-3 text-sm dark:border-stone-800">
                 <Icon name="bus" className="h-5 w-5" />
                 {t('go.link')}

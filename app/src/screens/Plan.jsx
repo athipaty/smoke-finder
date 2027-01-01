@@ -23,6 +23,7 @@ const TripMap = lazy(() => import('../components/TripMap.jsx').catch(() => ({ de
 // Kept while the app is open, not in the address: a place someone goes to is
 // nobody else's business.
 let last = { from: null, to: null, start: null, trips: null, busOnly: false }
+let usedKey = null // the visit whose place to go to was taken over
 
 const HOUR_MS = 3_600_000
 const wayOf = (trip) => trip.legs.map((l) => `${l.no}@${l.from.code}`).join('>')
@@ -37,9 +38,12 @@ export default function Plan() {
   const { geo, locate } = useGeo()
   const { t, lang } = useI18n()
   const position = useQuickPosition(geo.coords)
-  // Chosen in the Search tab: go there from here.
-  const asked = useLocation().state?.to
-  if (asked && !samePlace(asked, last.to)) last = { ...last, from: null, to: asked, start: null, trips: null }
+  // Chosen in the Search tab or at a bus stop: go there from here. Once for
+  // every time it's chosen, so coming back from a bus keeps what is there.
+  const { key, state } = useLocation()
+  const asked = state?.to
+  if (asked && key !== usedKey) last = { ...last, from: null, to: asked, start: null, trips: null }
+  usedKey = key
   const [from, setFrom] = useState(last.from) // null: where you are
   const [to, setTo] = useState(last.to)
   const [editing, setEditing] = useState(last.to ? null : 'to')

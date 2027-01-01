@@ -398,6 +398,7 @@ export default {
   'go.title': "Bas ke",
   'go.quick': "Pergi ke",
   'go.link': "Bas mana yang ke sini?",
+  'go.fastest': "Cara terpantas ke sini",
   'go.walk': "Jalan {d}",
   'go.off': "{n} hentian, turun di {place}",
   'go.off1': "1 hentian, turun di {place}",

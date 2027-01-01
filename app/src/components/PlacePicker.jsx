@@ -8,7 +8,7 @@ import { MIN_LETTERS, shopsAndPlaces, usePlaces, useShops } from '../places.js'
 import { POPULAR } from '../popularPlaces.js'
 import { searchStations } from '../railLogic.js'
 import { loadNetwork } from '../railNetwork.js'
-import { useSavedStops } from './busKit.jsx'
+import { stopPlace, useSavedStops } from './busKit.jsx'
 import Icon from './Icon.jsx'
 import { StationInput } from './railKit.jsx'
 
@@ -31,7 +31,7 @@ export default function PlacePicker({ label, position, recent, here, onPick }) {
   const saved = useSavedStops().items
 
   const sections = useMemo(() => {
-    const asStop = (s) => ({ name: s.name, detail: `${s.road} · ${s.code}`, icon: 'bus', lat: s.lat, lng: s.lng })
+    const asStop = (s) => ({ ...stopPlace(s), icon: 'bus' })
     const icon = (name) => (p) => ({ ...p, icon: name })
     if (!text)
       return [

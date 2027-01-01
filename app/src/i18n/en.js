@@ -359,6 +359,7 @@ export default {
   'go.title': "Buses to",
   'go.quick': "Go to",
   'go.link': "Which bus takes me here?",
+  'go.fastest': "Fastest way here",
   'go.walk': "{d} walk",
   'go.off': "{n} stops, get off at {place}",
   'go.off1': "1 stop, get off at {place}",

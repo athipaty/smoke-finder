@@ -156,6 +156,10 @@ Use build + preview, not the dev server, for pictures: it showed old files.
 - OneMap's real answers were checked: Raffles Place to Bishan gives 57+88, 167+166+54 and 54.
 - Tests run on GitHub before the app's packages are installed: a file that `test/` uses must not import React.
 
+### "Fastest way here" at a bus stop (built 1 January 2027, not live yet)
+- On every open stop more than 300 m away (map, Search, Nearby, My buses): opens "Where to?" with that stop filled in.
+  App only, no server change. Each tap searches again; coming back from a bus page doesn't (`usedKey` in `Plan.jsx`).
+
 ### Station exits
 - `npm run exits` (GitHub job "Station exits", work branches only) turns LTA's exit list on data.gov.sg into `app/public/exits.json`. Run it again when a station opens.
 - Trips say which exit to go in and take: the one nearest in a straight line (`app/src/exitLogic.js`). The station page lists every exit with the bus stop next to it.
