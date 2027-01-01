@@ -414,6 +414,8 @@ export default {
   'place.remove': "Remove {place}",
   'place.note': "Kept on this phone only. Sent to the server only to find the way there.",
   'place.times': "Bus and train times",
+  'map.pin': "Pin on the map",
+  'map.hold': "Hold a finger on the map to go anywhere",
   'plan.title': "Where to?",
   'plan.open': "Where do you want to go?",
   'plan.here': "My location",

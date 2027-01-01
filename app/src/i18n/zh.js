@@ -453,6 +453,8 @@ export default {
   'place.remove': "删除{place}",
   'place.note': "只保存在这部手机上，仅在查找路线时发送到服务器。",
   'place.times': "巴士和列车时间",
+  'map.pin': "地图上的标记",
+  'map.hold': "长按地图任意位置即可前往",
   'plan.title': "去哪里？",
   'plan.open': "你想去哪里？",
   'plan.here': "我的位置",

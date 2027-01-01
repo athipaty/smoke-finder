@@ -453,6 +453,8 @@ export default {
   'place.remove': "Buang {place}",
   'place.note': "Disimpan pada telefon ini sahaja. Dihantar ke pelayan hanya untuk mencari laluan ke sana.",
   'place.times': "Masa bas dan tren",
+  'map.pin': "Pin pada peta",
+  'map.hold': "Tekan lama pada peta untuk pergi ke mana-mana",
   'plan.title': "Hendak ke mana?",
   'plan.open': "Anda hendak ke mana?",
   'plan.here': "Lokasi saya",

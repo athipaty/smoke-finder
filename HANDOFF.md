@@ -167,6 +167,10 @@ Use build + preview, not the dev server, for pictures: it showed old files.
   "Bus and train times" under it. Postcodes work too.
 - At a bus stop only "Fastest way here". `/go` (direct buses only) still opens by address, but no button leads there.
 
+### Hold on the map to go anywhere (built 1 January 2027, not live yet)
+- `Hold` in `StopsMap.jsx`: a long press (or right click) puts a red pin, named after the nearest bus stop within 500 m, with
+  "Fastest way here". The hint on the map goes away after the first pin (`sf.mapPinned`). Not outside the server's limits for trips.
+
 ### Station exits
 - `npm run exits` (GitHub job "Station exits", work branches only) turns LTA's exit list on data.gov.sg into `app/public/exits.json`. Run it again when a station opens.
 - Trips say which exit to go in and take: the one nearest in a straight line (`app/src/exitLogic.js`). The station page lists every exit with the bus stop next to it.

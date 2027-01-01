@@ -27,6 +27,7 @@ export const KEYS = {
   places: 'sf.places', // places looked up in "Where to?"
   home: 'sf.home', // where home and work are, for one tap to get there
   work: 'sf.work',
+  mapPinned: 'sf.mapPinned', // '1' once a pin was put on the map: no hint any more
   planBusOnly: 'sf.planBusOnly', // '1': "Where to?" without trains
   busStops: 'sf.busStops', // saved bus stops
   busPins: 'sf.busPins', // pinned buses: one number at one stop
