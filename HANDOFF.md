@@ -150,9 +150,15 @@ Use build + preview, not the dev server, for pictures: it showed old files.
 - Suggestions: recent places, saved stops and `popularPlaces.js` before typing; stations, stops and places while typing (`places.js`, `PlacePicker.jsx`), also in the Search tab.
 - `dev-checks/plan.cjs` runs as if it is 8:10 in the morning, with a made-up train timetable.
 
+### "Bus only" in "Where to?" (built 1 January 2027, not live yet)
+- Two buttons under From and To; the choice stays on the phone. `/transport/plan` takes `busOnly: true` and asks
+  OneMap once, for buses only. With an older server the app leaves out the trips with a train itself.
+- Put the server live first, then the app. OneMap's real bus-only answer was not seen yet: try it after the server.
+- Tests run on GitHub before the app's packages are installed: a file that `test/` uses must not import React.
+
 ### Station exits
 - `npm run exits` (GitHub job "Station exits", work branches only) turns LTA's exit list on data.gov.sg into `app/public/exits.json`. Run it again when a station opens.
-- Trips say which exit to go in and take: the one nearest in a straight line (`app/src/exits.js`). The station page lists every exit with the bus stop next to it.
+- Trips say which exit to go in and take: the one nearest in a straight line (`app/src/exitLogic.js`). The station page lists every exit with the bus stop next to it.
 
 ### Learned from the real data (30 Dec 2026)
 - OneMap names trains that no longer run late at night. `nextRides`/`trainsGone` check every train with LTA's timetable; such trips go last with a warning.

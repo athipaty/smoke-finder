@@ -10,6 +10,8 @@ export const firstRide = (trip) => trip.legs.find((l) => l.mode !== 'walk')
 // Changes from one bus or train to another.
 export const changes = (trip) => Math.max(0, trip.legs.filter((l) => l.mode !== 'walk').length - 1)
 
+export const withoutTrains = (trips) => trips.filter((trip) => trip.legs.every((l) => l.mode !== 'rail'))
+
 // The trips with the wait for the first bus as it really is, the first to
 // arrive on top: [{ ...trip, arrive, bus }]. `bus`: the one to catch, null when
 // none is coming in time, undefined when that isn't known (yet).

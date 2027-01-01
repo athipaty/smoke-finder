@@ -6,22 +6,23 @@ import { msLeft } from '../busLogic.js'
 import { Screen, busUrl, useQuickPosition } from '../components/busKit.jsx'
 import Icon from '../components/Icon.jsx'
 import PlacePicker from '../components/PlacePicker.jsx'
-import { tripExits, useExits } from '../exits.js'
+import { tripExits } from '../exitLogic.js'
+import { useExits } from '../exits.js'
 import { Badge, ExitSign, useRail } from '../components/railKit.jsx'
 import { distanceText } from '../format.js'
 import { useGeo } from '../geo.jsx'
 import { useI18n } from '../i18n/index.jsx'
-import { changes, firstRide, liveTrips, nextRides, samePlace, trainsGone } from '../planLogic.js'
+import { changes, firstRide, liveTrips, nextRides, samePlace, trainsGone, withoutTrains } from '../planLogic.js'
 import { recentPlaces, rememberPlace } from '../places.js'
 import { lineOf } from '../railLogic.js'
-import { load, KEYS } from '../storage.js'
+import { load, save, KEYS } from '../storage.js'
 
 const NoMap = () => null // without signal the rest still works
 const TripMap = lazy(() => import('../components/TripMap.jsx').catch(() => ({ default: NoMap })))
 
 // Kept while the app is open, not in the address: a place someone goes to is
 // nobody else's business.
-let last = { from: null, to: null, start: null, trips: null }
+let last = { from: null, to: null, start: null, trips: null, busOnly: false }
 
 const HOUR_MS = 3_600_000
 const wayOf = (trip) => trip.legs.map((l) => `${l.no}@${l.from.code}`).join('>')
@@ -38,7 +39,7 @@ export default function Plan() {
   const position = useQuickPosition(geo.coords)
   // Chosen in the Search tab: go there from here.
   const asked = useLocation().state?.to
-  if (asked && !samePlace(asked, last.to)) last = { from: null, to: asked, start: null, trips: null }
+  if (asked && !samePlace(asked, last.to)) last = { ...last, from: null, to: asked, start: null, trips: null }
   const [from, setFrom] = useState(last.from) // null: where you are
   const [to, setTo] = useState(last.to)
   const [editing, setEditing] = useState(last.to ? null : 'to')
@@ -46,6 +47,7 @@ export default function Plan() {
   const [found, setFound] = useState({ trips: last.trips, start: last.start, error: null })
   const [open, setOpen] = useState(null) // which one, by its wayOf(); all three short at first, to compare
   const [tries, setTries] = useState(0)
+  const [busOnly, setBusOnly] = useState(() => load(KEYS.planBusOnly) === '1')
 
   useEffect(() => {
     if (!from && !position && geo.status === 'idle' && load(KEYS.locationAllowed)) locate()
@@ -54,15 +56,16 @@ export default function Plan() {
   // Where you are when you ask; walking on doesn't change the trips under your finger.
   const ready = Boolean(to && (from || position))
   useEffect(() => {
-    if (!ready || (last.trips && !tries && samePlace(last.to, to) && last.from === from)) return
+    if (!ready || (last.trips && !tries && samePlace(last.to, to) && last.from === from && last.busOnly === busOnly)) return
     let cancelled = false
     const start = from ?? { name: '', lat: position.lat, lng: position.lng }
     setFound({ trips: null, start, error: null })
     setOpen(null)
-    transport.plan(start, to).then(
-      ({ trips }) => {
+    transport.plan(start, to, busOnly).then(
+      (answer) => {
         if (cancelled) return
-        last = { from, to, start, trips }
+        const trips = busOnly ? withoutTrains(answer.trips) : answer.trips // a server from before "Bus only" names trains too
+        last = { from, to, start, trips, busOnly }
         setFound({ trips, start, error: null })
       },
       (err) => !cancelled && setFound({ trips: null, start, error: err.offline ? err.message : t(err.body?.code === 'busy' || err.status === 429 ? 'plan.busy' : 'plan.failed') }),
@@ -70,7 +73,7 @@ export default function Plan() {
     return () => {
       cancelled = true
     }
-  }, [ready, from, to, tries])
+  }, [ready, from, to, tries, busOnly])
 
   // Live times at the first bus stop of every trip, and at all stops of the open one.
   const codes = useMemo(() => {
@@ -98,6 +101,10 @@ export default function Plan() {
     if (editing === 'from') setFrom(place)
     else setTo(place)
     setEditing(null)
+  }
+  const choose = (only) => {
+    save(KEYS.planBusOnly, only ? '1' : '0')
+    setBusOnly(only)
   }
   const swap = () => {
     if (!to) return
@@ -131,6 +138,15 @@ export default function Plan() {
           ⇅
         </button>
       </div>
+      {!editing && (
+        <div className="mt-3 flex gap-2">
+          {[false, true].map((only) => (
+            <button key={String(only)} type="button" aria-pressed={busOnly === only} onClick={() => choose(only)} className={`chip flex-1 justify-center ${busOnly === only ? 'chip-on' : 'bg-white dark:bg-stone-900'}`}>
+              {t(only ? 'plan.busOnly' : 'plan.all')}
+            </button>
+          ))}
+        </div>
+      )}
 
       {editing ? (
         <PlacePicker key={editing} label={t('plan.search')} position={position} recent={recent} here={editing === 'from'} onPick={pick} />
@@ -164,7 +180,7 @@ export default function Plan() {
           ))}
         </div>
       ) : !trips.length ? (
-        <p className="mt-5 font-semibold">{t('plan.none')}</p>
+        <p className="mt-5 font-semibold">{t(busOnly ? 'plan.noneBus' : 'plan.none')}</p>
       ) : (
         <>
           <div className="mt-5 flex items-center justify-between">

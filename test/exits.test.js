@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { packExits, stationKey } from '../src/exits.js'
-import { nearestExit, tripExits } from '../app/src/exits.js'
+import { nearestExit, tripExits } from '../app/src/exitLogic.js'
 
 const f = (name, code, lng, lat) => ({ properties: { STATION_NA: name, EXIT_CODE: code }, geometry: { type: 'Point', coordinates: [lng, lat] } })
 

@@ -5,7 +5,8 @@ import { BusBoard, Screen, usePins, useSavedStops, useStops } from '../component
 import { Badge, ExitSign, NextTrains, RailWait, StationNow, TrainStatus, tripUrl, useRail, useRailStatus } from '../components/railKit.jsx'
 import Icon from '../components/Icon.jsx'
 import { useI18n } from '../i18n/index.jsx'
-import { exitsOf, useExits } from '../exits.js'
+import { exitsOf } from '../exitLogic.js'
+import { useExits } from '../exits.js'
 import { distanceText } from '../format.js'
 import { departures, hhmm, liftsAt } from '../railLogic.js'
 

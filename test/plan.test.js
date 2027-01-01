@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { toNetwork } from '../app/src/railLogic.js'
-import { changes, liveTrips, nextRides, onlyOnce, remember, suggest, trainsGone } from '../app/src/planLogic.js'
+import { changes, liveTrips, nextRides, onlyOnce, remember, suggest, trainsGone, withoutTrains } from '../app/src/planLogic.js'
 import { POPULAR } from '../app/src/popularPlaces.js'
 
 const MIN = 60_000
@@ -17,6 +17,12 @@ test('the planned order until live times are there', () => {
   assert.deepEqual(liveTrips([train, bus], {}, now).map(minutes), [22, 25])
   assert.equal(changes(train), 1)
   assert.equal(changes(bus), 0)
+})
+
+test('bus only leaves out every trip with a train', () => {
+  const mixed = trip(leg('bus', '13', 0, 5, 'A'), leg('rail', 'NS', 7, 15, 'NS17'))
+  const walk = trip(leg('walk', null, 0, 9))
+  assert.deepEqual(withoutTrains([bus, train, mixed, walk]), [bus, walk])
 })
 
 test('a late bus puts the train on top; one you cannot reach is not counted', () => {
