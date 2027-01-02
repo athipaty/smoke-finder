@@ -1,0 +1,38 @@
+# Where a wheelchair can go (scripts/build-access.js) from OpenStreetMap,
+# saved on the branch it runs on. Never on main by itself: what is on main is
+# live. Run it again every month or so: on a work branch, by hand or by
+# a push that changes the script.
+name: Wheelchair access
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['scripts/build-access.js', 'src/access.js', '.github/workflows/access.yml']
+
+concurrency:
+  group: access
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  access:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - run: node scripts/build-access.js
+
+      - name: Save it on this branch
+        if: github.ref != 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add app/public/access.json
+          git diff --cached --quiet || { git commit -qm "Wheelchair access" && git pull -q --rebase && git push -q; }
