@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { toNetwork } from '../app/src/railLogic.js'
-import { changes, liveTrips, nextRides, onlyOnce, remember, suggest, trainsGone, withoutTrains } from '../app/src/planLogic.js'
+import { changes, endingAt, liveTrips, nextRides, onlyOnce, remember, stopCodeOf, suggest, trainsGone, withoutTrains } from '../app/src/planLogic.js'
 import { POPULAR } from '../app/src/popularPlaces.js'
 
 const MIN = 60_000
@@ -23,6 +23,14 @@ test('bus only leaves out every trip with a train', () => {
   const mixed = trip(leg('bus', '13', 0, 5, 'A'), leg('rail', 'NS', 7, 15, 'NS17'))
   const walk = trip(leg('walk', null, 0, 9))
   assert.deepEqual(withoutTrains([bus, train, mixed, walk]), [bus, walk])
+})
+
+test('only trips whose last bus stops at the chosen stop', () => {
+  assert.equal(stopCodeOf({ name: 'Bishan Int', detail: 'Bishan St 13 · 53009' }), '53009')
+  for (const detail of [undefined, 'MRT · EW5', '249 Bishan Street 22, Singapore 570249']) assert.equal(stopCodeOf({ name: 'x', detail }), null)
+  const to = (code) => trip({ ...leg('bus', '13', 0, 5, 'A'), to: { code } }, leg('walk', null, 5, 6))
+  const walk = trip(leg('walk', null, 0, 9))
+  assert.deepEqual(endingAt([to('53009'), to('53001'), walk], '53009'), [to('53009')])
 })
 
 test('a late bus puts the train on top; one you cannot reach is not counted', () => {

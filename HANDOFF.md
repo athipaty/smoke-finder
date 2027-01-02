@@ -167,6 +167,14 @@ Use build + preview, not the dev server, for pictures: it showed old files.
   "Bus and train times" under it. Postcodes work too.
 - At a bus stop only "Fastest way here". `/go` (direct buses only) still opens by address, but no button leads there.
 
+### Get off at this stop only (built 2 January 2027, not live yet)
+- To a bus stop, `Plan.jsx` has a second choice, "Any stop nearby" or "This stop only" (`sf.planExact`): only ways whose last bus
+  stops there itself, so no road to cross. The app sends `stop` to `/plan`; the server's `routes/smoke/toStop.js` finds them.
+- OneMap has no such option: the server keeps its trips that end there, puts others right with LTA's routes, adds direct buses, and
+  if there are fewer than 3, goes through a station or interchange on the way (at most 3 more OneMap calls).
+- `approx` trips show "~": 7 minutes' wait for the last bus and the timetable's ride are guesses. Check: `dev-checks/server/t6.cjs`.
+- Release the server first. With an older server the app only filters what OneMap gives.
+
 ### Hold on the map to go anywhere (live since 1 January 2027)
 - `Hold` in `StopsMap.jsx`: a long press (or right click) puts a red pin, named after the nearest bus stop within 500 m, with
   "Fastest way here". The hint on the map goes away after the first pin (`sf.mapPinned`). Not outside the server's limits for trips.

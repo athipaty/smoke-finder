@@ -12,7 +12,7 @@ import { Badge, ExitSign, useRail } from '../components/railKit.jsx'
 import { distanceText } from '../format.js'
 import { useGeo } from '../geo.jsx'
 import { useI18n } from '../i18n/index.jsx'
-import { changes, firstRide, liveTrips, nextRides, samePlace, trainsGone, withoutTrains } from '../planLogic.js'
+import { changes, endingAt, firstRide, liveTrips, nextRides, samePlace, stopCodeOf, trainsGone, withoutTrains } from '../planLogic.js'
 import { recentPlaces, rememberPlace } from '../places.js'
 import { lineOf } from '../railLogic.js'
 import { load, save, KEYS } from '../storage.js'
@@ -22,7 +22,7 @@ const TripMap = lazy(() => import('../components/TripMap.jsx').catch(() => ({ de
 
 // Kept while the app is open, not in the address: a place someone goes to is
 // nobody else's business.
-let last = { from: null, to: null, start: null, trips: null, busOnly: false }
+let last = { from: null, to: null, start: null, trips: null, busOnly: false, stop: null }
 let usedKey = null // the visit whose place to go to was taken over
 
 const HOUR_MS = 3_600_000
@@ -31,6 +31,22 @@ const minutes = (ms) => Math.max(1, Math.round(ms / 60_000))
 
 const BusNo = ({ no }) => <span className="inline-block shrink-0 rounded-md bg-go px-2 py-0.5 text-sm font-black leading-tight tabular-nums text-white dark:bg-go-deep dark:text-go-dark">{no}</span>
 const Ride = ({ leg }) => (leg.mode === 'bus' ? <BusNo no={leg.no} /> : <Badge line={lineOf(leg.no)}>{leg.no}</Badge>)
+
+// Two buttons, one of them on; `label` is read out, and seen when `shown`.
+function Choice({ label, shown, value, onChoose, options }) {
+  return (
+    <div role="group" aria-label={label} className="mt-3">
+      {shown && <p className="muted mb-1.5 text-sm font-semibold">{label}</p>}
+      <div className="flex gap-2">
+        {options.map((text, i) => (
+          <button key={text} type="button" aria-pressed={value === Boolean(i)} onClick={() => onChoose(Boolean(i))} className={`chip min-w-0 flex-1 shrink justify-center text-center leading-tight ${value === Boolean(i) ? 'chip-on' : 'bg-white dark:bg-stone-900'}`}>
+            {text}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
 
 // From one place to another by bus, MRT and on foot: the three fastest ways.
 export default function Plan() {
@@ -52,6 +68,9 @@ export default function Plan() {
   const [open, setOpen] = useState(null) // which one, by its wayOf(); all three short at first, to compare
   const [tries, setTries] = useState(0)
   const [busOnly, setBusOnly] = useState(() => load(KEYS.planBusOnly) === '1')
+  const [exact, setExact] = useState(() => load(KEYS.planExact) === '1')
+  const code = stopCodeOf(to)
+  const stop = exact ? code : null // the only stop to get off at
 
   useEffect(() => {
     if (!from && !position && geo.status === 'idle' && load(KEYS.locationAllowed)) locate()
@@ -60,16 +79,18 @@ export default function Plan() {
   // Where you are when you ask; walking on doesn't change the trips under your finger.
   const ready = Boolean(to && (from || position))
   useEffect(() => {
-    if (!ready || (last.trips && !tries && samePlace(last.to, to) && last.from === from && last.busOnly === busOnly)) return
+    if (!ready || (last.trips && !tries && samePlace(last.to, to) && last.from === from && last.busOnly === busOnly && last.stop === stop)) return
     let cancelled = false
     const start = from ?? { name: '', lat: position.lat, lng: position.lng }
     setFound({ trips: null, start, error: null })
     setOpen(null)
-    transport.plan(start, to, busOnly).then(
+    transport.plan(start, to, busOnly, stop).then(
       (answer) => {
         if (cancelled) return
-        const trips = busOnly ? withoutTrains(answer.trips) : answer.trips // a server from before "Bus only" names trains too
-        last = { from, to, start, trips, busOnly }
+        // A server from before these choices names other trips too.
+        const wanted = busOnly ? withoutTrains(answer.trips) : answer.trips
+        const trips = stop ? endingAt(wanted, stop) : wanted
+        last = { from, to, start, trips, busOnly, stop }
         setFound({ trips, start, error: null })
       },
       (err) => !cancelled && setFound({ trips: null, start, error: err.offline ? err.message : t(err.body?.code === 'busy' || err.status === 429 ? 'plan.busy' : 'plan.failed') }),
@@ -77,7 +98,7 @@ export default function Plan() {
     return () => {
       cancelled = true
     }
-  }, [ready, from, to, tries, busOnly])
+  }, [ready, from, to, tries, busOnly, stop])
 
   // Live times at the first bus stop of every trip, and at all stops of the open one.
   const codes = useMemo(() => {
@@ -106,9 +127,13 @@ export default function Plan() {
     else setTo(place)
     setEditing(null)
   }
-  const choose = (only) => {
+  const chooseBus = (only) => {
     save(KEYS.planBusOnly, only ? '1' : '0')
     setBusOnly(only)
+  }
+  const chooseStop = (only) => {
+    save(KEYS.planExact, only ? '1' : '0')
+    setExact(only)
   }
   const swap = () => {
     if (!to) return
@@ -142,15 +167,8 @@ export default function Plan() {
           ⇅
         </button>
       </div>
-      {!editing && (
-        <div className="mt-3 flex gap-2">
-          {[false, true].map((only) => (
-            <button key={String(only)} type="button" aria-pressed={busOnly === only} onClick={() => choose(only)} className={`chip flex-1 justify-center ${busOnly === only ? 'chip-on' : 'bg-white dark:bg-stone-900'}`}>
-              {t(only ? 'plan.busOnly' : 'plan.all')}
-            </button>
-          ))}
-        </div>
-      )}
+      {!editing && <Choice label={t('plan.title')} value={busOnly} onChoose={chooseBus} options={[t('plan.all'), t('plan.busOnly')]} />}
+      {!editing && code && <Choice label={t('plan.getOff')} shown value={exact} onChoose={chooseStop} options={[t('plan.anyStop'), t('plan.thisStop')]} />}
 
       {editing ? (
         <PlacePicker key={editing} label={t('plan.search')} position={position} recent={recent} here={editing === 'from'} onPick={pick} />
@@ -184,7 +202,7 @@ export default function Plan() {
           ))}
         </div>
       ) : !trips.length ? (
-        <p className="mt-5 font-semibold">{t(busOnly ? 'plan.noneBus' : 'plan.none')}</p>
+        <p className="mt-5 font-semibold">{t(stop ? 'plan.noneStop' : busOnly ? 'plan.noneBus' : 'plan.none')}</p>
       ) : (
         <>
           <div className="mt-5 flex items-center justify-between">
@@ -198,7 +216,10 @@ export default function Plan() {
               <Trip key={wayOf(trip)} trip={trip} exits={tripExits(exits, trip, found.start, to)} next={next} gone={gone} fastest={i === 0 && !gone && trips.length > 1} open={open === wayOf(trip)} onToggle={() => setOpen(open === wayOf(trip) ? null : wayOf(trip))} nowMs={nowMs} clock={clock} from={found.start} to={to} />
             ))}
           </ul>
-          <p className="muted mt-4 text-sm">{t('plan.note')}</p>
+          <p className="muted mt-4 text-sm">
+            {t('plan.note')}
+            {trips.some(({ trip }) => trip.approx) && ` ${t('plan.approx')}`}
+          </p>
         </>
       )}
     </Screen>
@@ -246,9 +267,9 @@ function Trip({ trip, exits, next: rides, gone, fastest, open, onToggle, nowMs, 
     <li className="card overflow-hidden">
       <button type="button" onClick={onToggle} aria-expanded={open} className="block w-full px-4 py-3.5 text-left active:opacity-70">
         <span className="flex items-center gap-2">
-          <span className="whitespace-nowrap text-2xl font-black tabular-nums">{t('common.min', { n: minutes(trip.arrive - nowMs) })}</span>
+          <span className="whitespace-nowrap text-2xl font-black tabular-nums">{trip.approx && '~'}{t('common.min', { n: minutes(trip.arrive - nowMs) })}</span>
           {fastest && <span className="rounded-full bg-go-tint px-2.5 py-1 text-xs font-extrabold text-go dark:bg-go-deep dark:text-go-dark">{t('plan.fastest')}</span>}
-          <span className="muted ml-auto text-right text-sm font-semibold tabular-nums">{t('rail.arrive', { time: clock(trip.arrive) })}</span>
+          <span className="muted ml-auto text-right text-sm font-semibold tabular-nums">{t('rail.arrive', { time: `${trip.approx ? '~' : ''}${clock(trip.arrive)}` })}</span>
         </span>
         <span className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1.5">
           {trip.legs

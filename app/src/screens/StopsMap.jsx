@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useMap, useMapEvents } from 'react-leaflet'
 import { Link } from 'react-router-dom'
 import { stopsNear } from '../busLogic.js'
-import { BusBoard, usePins, useQuickPosition, useSavedStops, useStops } from '../components/busKit.jsx'
+import { BusBoard, stopPlace, usePins, useQuickPosition, useSavedStops, useStops } from '../components/busKit.jsx'
 import Icon from '../components/Icon.jsx'
 import SgMap, { PinMarker, StopMarker, YouMarker } from '../components/SgMap.jsx'
 import { distanceText, metresBetween } from '../format.js'
@@ -17,6 +17,7 @@ const ORCHARD = { lat: 1.3039, lng: 103.8318 } // where the map starts without a
 let lastView = null // { lat, lng, zoom }: still there after looking at a bus
 let lastPin = null // { lat, lng }: too
 const NEAR_STOP_M = 500 // a pin is called after a stop this close
+const ON_STOP_M = 30 // this close, the stop itself is meant
 const PIN_ROOM = { paddingTopLeft: [40, 90], paddingBottomRight: [40, 190] } // keeps it clear of the button and the panel
 let centred = false // moved to the user's position once
 
@@ -91,6 +92,7 @@ export default function StopsMap() {
   const pinPlace = useMemo(() => {
     if (!pin) return null
     const [stop] = stops ? stopsNear(stops, pin, NEAR_STOP_M, 1) : []
+    if (stop?.distanceM <= ON_STOP_M) return stopPlace(stop)
     return { ...pin, name: stop ? t('plan.nearStop', { place: stop.name }) : t('map.pin'), detail: stop ? t('map.pin') : undefined }
   }, [pin, stops, t])
 

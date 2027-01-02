@@ -10,6 +10,11 @@ export const firstRide = (trip) => trip.legs.find((l) => l.mode !== 'walk')
 // Changes from one bus or train to another.
 export const changes = (trip) => Math.max(0, trip.legs.filter((l) => l.mode !== 'walk').length - 1)
 
+// A bus stop as a place to go to has its code at the end (`stopPlace` in busKit.jsx): "Bishan St 13 · 53009".
+export const stopCodeOf = (place) => place?.detail?.match(/ · (\d{5})$/)?.[1] ?? null
+// The trips whose last bus stops at this stop itself: no road to cross.
+export const endingAt = (trips, code) => trips.filter((trip) => trip.legs.findLast((l) => l.mode !== 'walk')?.to.code === code)
+
 export const withoutTrains = (trips) => trips.filter((trip) => trip.legs.every((l) => l.mode !== 'rail'))
 
 // The trips with the wait for the first bus as it really is, the first to

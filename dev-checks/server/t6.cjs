@@ -1,0 +1,17 @@
+// Trips to one exact bus stop (toStop.js), with made-up stops, routes and OneMap answers.
+const assert=require('assert'),R=require('path').join(__dirname,'copy/routes/smoke/');const NOW=Date.parse('2027-01-04T10:00:00+08:00');Date.now=()=>NOW;const M=6e4;
+const stops=[['10001','Opp Home',1.3000],['10009','Hub Int',1.3300],['20001','Mid',1.3400],['30001','Blk 1',1.3500],['30009','Opp Blk 1',1.3502]].map(([code,name,lat])=>({code,name,road:'R',lat,lng:103.8}));
+const S=(codes,first='0530',last='2330')=>codes.map((code,i)=>{const t=Number(first.slice(0,2))*60+Number(first.slice(2))+i*5;const f=String(Math.floor(t/60)).padStart(2,'0')+String(t%60).padStart(2,'0');return{code,first:[f,f,f],last:[last,last,last]}});
+let services,plans,calls;const lta={allStops:async()=>stops,stopsNear:async(lat,lng,m)=>stops.map(s=>({...s,distanceM:Math.round(Math.abs(s.lat-lat)*110574)})).filter(s=>s.distanceM<=m),servicesTo:async()=>services};
+const om={planTrips:async(f,t,b,q)=>{calls.push([t.code,b,!!q]);const r=plans[t.code];if(r==='down')throw Error('down');return r??[]}};
+for(const[n,x]of[['lta.js',lta],['onemap.js',om]])require.cache[R+n]={id:R+n,filename:R+n,loaded:true,exports:x};const{tripsToStop}=require(R+'toStop.js');
+const leg=(mode,no,from,to,a,b)=>({mode,no,from:{code:from},to:{code:to},stops:2,start:NOW+a*M,end:NOW+b*M,m:mode==='walk'?100:0,path:null});const trip=(...legs)=>({start:legs[0].start,end:legs.at(-1).end,walkM:0,fare:1.5,legs});
+const far={lat:1.2,lng:103.8},home={lat:1.3001,lng:103.8};const nos=t=>t.legs.filter(l=>l.mode!=='walk').map(l=>l.no).join();const ends=r=>assert(r.every(t=>t.legs.at(-1).to.code==='30001'));
+(async()=>{calls=[];services=[{no:'5',stops:S(['10009','20001','30001','30009']),at:2}];
+plans={30001:[trip(leg('bus','9','x','30001',5,20),leg('walk',null,'30001',null,20,21)),trip(leg('rail','NS','NS1','NS2',0,10),leg('bus','5','10009','30009',12,30),leg('walk',null,'30009',null,30,33))],10009:[]};
+let r=await tripsToStop(far,'30001',false);ends(r);assert.deepEqual(r.map(nos),['9','NS,5']);assert(!r[0].approx&&r[0].fare===1.5&&r[0].end===NOW+20*M);assert(r[1].approx&&r[1].fare===null&&r[1].end===NOW+22*M);console.log('PASS exact kept without the walk; got off earlier instead of across the road');
+calls=[];services=[{no:'5',stops:S(['10009','20001','30001']),at:2}];plans={30001:[trip(leg('rail','NS','NS1','NS3',0,15),leg('walk',null,'NS3',null,15,22))],10009:[trip(leg('rail','NS','NS1','NS2',0,10),leg('walk',null,'NS2','10009',10,12))]};
+r=await tripsToStop(far,'30001',false);ends(r);assert.deepEqual(r.map(nos),['NS,5']);assert.equal(r[0].end,NOW+29*M);assert.deepEqual(calls,[['30001',false,false],['30001',true,false],['10009',false,true]]);console.log('PASS through an interchange, 3 plans');
+calls=[];await tripsToStop(far,'30001',true);assert(calls.every(c=>c[1]));console.log('PASS bus only stays bus only');
+plans={};services=[{no:'7',stops:S(['10001','20001','30001']),at:2},{no:'8N',stops:S(['10001','30001'],'2300','2359'),at:1}];r=await tripsToStop(home,'30001',false);ends(r);assert.deepEqual(r.map(nos),['7']);assert.equal(r[0].legs[0].mode,'walk');console.log('PASS straight from a stop near you; not a bus that only runs at night');
+assert.equal(await tripsToStop(home,'99999',false),null);services=[];assert.deepEqual(await tripsToStop(home,'30001',false),[]);plans={30001:'down'};await assert.rejects(tripsToStop(home,'30001',false));console.log('PASS unknown stop, no bus, OneMap down\nALL OK')})().catch(e=>{console.log('FAILED',e);process.exit(1)});
