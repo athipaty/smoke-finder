@@ -167,7 +167,7 @@ Use build + preview, not the dev server, for pictures: it showed old files.
   "Bus and train times" under it. Postcodes work too.
 - At a bus stop only "Fastest way here". `/go` (direct buses only) still opens by address, but no button leads there.
 
-### Wheelchair, step 1 (built 2 January 2027, not live yet)
+### Wheelchair, step 1 (live since 2 January 2027)
 - Settings has a "Wheelchair" switch (`sf.wheelchair`, on the phone only). On: friendly places first and every place marked in the
   search, "Wheelchair toilets" (`/toilets`, a row on Nearby, WC on the map), station exits marked, broken lifts first on a station,
   trips use a friendly exit when one is known, and buses say whether they take wheelchairs (`wab` from LTA's `Feature`).
