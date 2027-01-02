@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { searchStops } from '../busLogic.js'
 import { loadStops } from '../busStops.js'
 import { distanceText, metresBetween } from '../format.js'
@@ -27,6 +28,18 @@ export function firstIdeas(recent, saved, t, own = true) {
   ].filter((s) => s.list.length)
 }
 
+// To the map, where one tap chooses the place to go to.
+export function OnMap() {
+  const { t } = useI18n()
+  return (
+    <Link to="/stops" state={{ choose: true }} className="card mt-3 flex items-center gap-3 px-4 py-3.5 font-extrabold active:opacity-70">
+      <Icon name="map" className="h-5 w-5 text-go dark:text-go-dark" />
+      <span className="min-w-0 flex-1">{t('plan.onMap')}</span>
+      <Icon name="next" className="h-5 w-5 text-stone-400" />
+    </Link>
+  )
+}
+
 // Lists of places to choose from, each with its own heading.
 export function PlaceSections({ sections, typed, position, onPick }) {
   const { t } = useI18n()
@@ -43,7 +56,7 @@ export function PlaceSections({ sections, typed, position, onPick }) {
 }
 
 // Suggestions before and while typing. A place by name, address or postcode; stations, bus stops and shops are found on the phone.
-export default function PlacePicker({ label, position, recent, here, own, onPick }) {
+export default function PlacePicker({ label, position, recent, here, own, onMap, onPick }) {
   const { t } = useI18n()
   const [query, setQuery] = useState('')
   const [lists, setLists] = useState({ stations: [], stops: [] })
@@ -80,6 +93,7 @@ export default function PlacePicker({ label, position, recent, here, own, onPick
           <PlaceRow icon="locate" name={t('plan.here')} onClick={() => onPick(null)} />
         </ul>
       )}
+      {onMap && !text && <OnMap />}
       <PlaceSections sections={sections} typed={text} position={position} onPick={onPick} />
       {!sections.length && (places.waiting || shops.waiting || text.length < MIN_LETTERS) && (
         <p className="muted mt-4 font-semibold" role="status">

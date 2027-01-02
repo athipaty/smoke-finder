@@ -167,6 +167,10 @@ Use build + preview, not the dev server, for pictures: it showed old files.
   "Bus and train times" under it. Postcodes work too.
 - At a bus stop only "Fastest way here". `/go` (direct buses only) still opens by address, but no button leads there.
 
+### Choose on the map (built 2 January 2027, not live yet)
+- "Where to?" (`Search.jsx`, and `Plan.jsx` when changing "To") has `OnMap`, a link to `/stops` with `state.choose`: there one tap
+  puts the pin, also on a stop. From the Map tab itself a tap on a stop still shows its times and a pin needs a hold.
+
 ### Get off at this stop only (live since 2 January 2027)
 - To a bus stop, `Plan.jsx` has a second choice, "Any stop nearby" or "This stop only" (`sf.planExact`): only ways whose last bus
   stops there itself, so no road to cross. The app sends `stop` to `/plan`; the server's `routes/smoke/toStop.js` finds them.

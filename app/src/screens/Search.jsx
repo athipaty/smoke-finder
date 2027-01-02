@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { searchStops } from '../busLogic.js'
 import { BusBoard, Screen, busUrl, usePins, useQuickPosition, useSavedStops, useStops } from '../components/busKit.jsx'
 import { StationRow, stationUrl } from '../components/railKit.jsx'
-import { PlaceSections, asStation, firstIdeas } from '../components/PlacePicker.jsx'
+import { OnMap, PlaceSections, asStation, firstIdeas } from '../components/PlacePicker.jsx'
 import Icon from '../components/Icon.jsx'
 import { useGeo } from '../geo.jsx'
 import { useI18n } from '../i18n/index.jsx'
@@ -109,6 +109,7 @@ export default function Search() {
       {!text && (
         <>
           <p className="muted mt-3 text-sm font-semibold">{t('bus.searchHint')}</p>
+          <OnMap />
           <PlaceSections sections={ideas} position={position} onPick={goTo} />
         </>
       )}

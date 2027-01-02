@@ -171,7 +171,7 @@ export default function Plan() {
       {!editing && code && <Choice label={t('plan.getOff')} shown value={exact} onChoose={chooseStop} options={[t('plan.anyStop'), t('plan.thisStop')]} />}
 
       {editing ? (
-        <PlacePicker key={editing} label={t('plan.search')} position={position} recent={recent} here={editing === 'from'} onPick={pick} />
+        <PlacePicker key={editing} label={t('plan.search')} position={position} recent={recent} here={editing === 'from'} onMap={editing === 'to'} onPick={pick} />
       ) : !to ? null : !from && !position ? (
         <div className="mt-5">
           <p className="font-semibold" role="status">

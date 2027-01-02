@@ -416,6 +416,8 @@ export default {
   'place.times': "Bus and train times",
   'map.pin': "Pin on the map",
   'map.hold': "Hold a finger on the map to go anywhere",
+  'map.tap': "Tap where you want to go",
+  'plan.onMap': "Choose on the map",
   'plan.title': "Where to?",
   'plan.open': "Where do you want to go?",
   'plan.here': "My location",

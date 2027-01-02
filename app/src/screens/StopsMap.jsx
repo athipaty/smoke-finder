@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useMap, useMapEvents } from 'react-leaflet'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { stopsNear } from '../busLogic.js'
 import { BusBoard, stopPlace, usePins, useQuickPosition, useSavedStops, useStops } from '../components/busKit.jsx'
 import Icon from '../components/Icon.jsx'
@@ -16,6 +16,7 @@ const MAX_SHOWN = 120
 const ORCHARD = { lat: 1.3039, lng: 103.8318 } // where the map starts without a position
 let lastView = null // { lat, lng, zoom }: still there after looking at a bus
 let lastPin = null // { lat, lng }: too
+let chosenKey = null // the visit that started without the old pin
 const NEAR_STOP_M = 500 // a pin is called after a stop this close
 const ON_STOP_M = 30 // this close, the stop itself is meant
 const PIN_ROOM = { paddingTopLeft: [40, 90], paddingBottomRight: [40, 190] } // keeps it clear of the button and the panel
@@ -34,16 +35,15 @@ function Watch({ onView }) {
   }, [])
   return null
 }
-// Holding a finger on the map (or a right click) puts a pin there.
-function Hold({ onPin }) {
-  const map = useMapEvents({
-    contextmenu: ({ latlng }) => {
-      // Where the server can plan trips; the map shows a bit of Malaysia too.
-      if (latlng.lat <= 1.15 || latlng.lat >= 1.48 || latlng.lng <= 103.59 || latlng.lng >= 104.1) return
-      onPin({ lat: latlng.lat, lng: latlng.lng })
-      map.panInside(latlng, PIN_ROOM)
-    },
-  })
+// Holding a finger on the map (or a right click) puts a pin there; with `tap`, so does a tap.
+function Hold({ tap, onPin }) {
+  const put = ({ latlng }) => {
+    // Where the server can plan trips; the map shows a bit of Malaysia too.
+    if (latlng.lat <= 1.15 || latlng.lat >= 1.48 || latlng.lng <= 103.59 || latlng.lng >= 104.1) return
+    onPin({ lat: latlng.lat, lng: latlng.lng })
+    map.panInside(latlng, PIN_ROOM)
+  }
+  const map = useMapEvents({ contextmenu: put, click: (e) => tap && put(e) })
   return null
 }
 function GoTo({ point }) {
@@ -55,7 +55,10 @@ function GoTo({ point }) {
 }
 
 // Every bus stop on the map; tapping one shows its live times. Holding anywhere else: the way there.
+// Opened with "Choose on the map", a tap is enough, also on a stop.
 export default function StopsMap() {
+  const { key, state } = useLocation()
+  const choose = Boolean(state?.choose)
   const { geo, locate } = useGeo()
   const { t } = useI18n()
   const position = useQuickPosition(geo.coords)
@@ -64,7 +67,11 @@ export default function StopsMap() {
   const pins = usePins()
   const [view, setView] = useState(null)
   const [selected, setSelected] = useState(null)
-  const [pin, setPin] = useState(lastPin)
+  const [pin, setPin] = useState(() => {
+    if (choose && chosenKey !== key) lastPin = null
+    chosenKey = key
+    return lastPin
+  })
   const [hint, setHint] = useState(() => !load(KEYS.mapPinned))
   const [goTo, setGoTo] = useState(null)
   const [asked, setAsked] = useState(false)
@@ -109,11 +116,11 @@ export default function StopsMap() {
         <SgMap center={position ?? ORCHARD} className="h-full w-full">
           <Watch onView={onView} />
           <GoTo point={goTo} />
-          <Hold onPin={putPin} />
+          <Hold tap={choose} onPin={putPin} />
           {pin && <PinMarker position={[pin.lat, pin.lng]} colour="#dc2626" label={t('map.pin')} selected />}
           {position && <YouMarker position={[position.lat, position.lng]} />}
           {shown.map((s) => (
-            <StopMarker key={s.code} position={[s.lat, s.lng]} label={s.name} selected={s.code === selected?.code} onClick={() => (putPin(null), setSelected(s))} />
+            <StopMarker key={s.code} position={[s.lat, s.lng]} label={s.name} selected={s.code === selected?.code} onClick={() => (choose ? putPin({ lat: s.lat, lng: s.lng }) : (putPin(null), setSelected(s)))} />
           ))}
         </SgMap>
       </div>
@@ -133,8 +140,8 @@ export default function StopsMap() {
         <p className="absolute left-3 right-20 top-[calc(0.75rem+env(safe-area-inset-top))] z-10 w-fit rounded-3xl bg-white px-4 py-3 text-sm font-bold shadow-float dark:bg-stone-900" role="status">
           {failed && !stops ? t('bus.stopsFailed') : view?.zoom < MIN_ZOOM ? t('bus.zoomIn') : t(`geo.${geo.error}`)}
         </p>
-      ) : hint && !selected && stops ? (
-        <p className="absolute left-3 right-20 top-[calc(0.75rem+env(safe-area-inset-top))] z-10 w-fit rounded-3xl bg-white px-4 py-3 text-sm font-bold shadow-float dark:bg-stone-900">{t('map.hold')}</p>
+      ) : (choose ? !pin : hint && !selected && stops) ? (
+        <p className="absolute left-3 right-20 top-[calc(0.75rem+env(safe-area-inset-top))] z-10 w-fit rounded-3xl bg-white px-4 py-3 text-sm font-bold shadow-float dark:bg-stone-900">{t(choose ? 'map.tap' : 'map.hold')}</p>
       ) : null}
       {pinPlace && (
         <section className="absolute inset-x-0 bottom-0 z-10 rounded-t-[1.75rem] bg-white px-4 pb-4 pt-4 shadow-[0_-8px_30px_-10px_rgb(20_58_41/0.35)] motion-safe:animate-rise dark:bg-stone-900">

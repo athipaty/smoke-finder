@@ -455,6 +455,8 @@ export default {
   'place.times': "巴士和列车时间",
   'map.pin': "地图上的标记",
   'map.hold': "长按地图任意位置即可前往",
+  'map.tap': "点按您想去的地方",
+  'plan.onMap': "在地图上选择",
   'plan.title': "去哪里？",
   'plan.open': "你想去哪里？",
   'plan.here': "我的位置",

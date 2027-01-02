@@ -455,6 +455,8 @@ export default {
   'place.times': "Masa bas dan tren",
   'map.pin': "Pin pada peta",
   'map.hold': "Tekan lama pada peta untuk pergi ke mana-mana",
+  'map.tap': "Ketik tempat yang anda mahu pergi",
+  'plan.onMap': "Pilih pada peta",
   'plan.title': "Hendak ke mana?",
   'plan.open': "Anda hendak ke mana?",
   'plan.here': "Lokasi saya",
