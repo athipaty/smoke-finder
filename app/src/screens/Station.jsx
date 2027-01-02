@@ -4,6 +4,9 @@ import { clock, stopsNear } from '../busLogic.js'
 import { BusBoard, Screen, usePins, useSavedStops, useStops } from '../components/busKit.jsx'
 import { Badge, ExitSign, NextTrains, RailWait, StationNow, TrainStatus, tripUrl, useRail, useRailStatus } from '../components/railKit.jsx'
 import Icon from '../components/Icon.jsx'
+import { Access } from '../components/Wheelchair.jsx'
+import { exitAccess } from '../../../src/access.js'
+import { useWheelchair } from '../access.js'
 import { useI18n } from '../i18n/index.jsx'
 import { exitsOf } from '../exitLogic.js'
 import { useExits } from '../exits.js'
@@ -30,7 +33,19 @@ export default function Station() {
   const all = useExits()
   // Each exit with the bus stop next to it, to tell them apart.
   const exits = useMemo(() => (station ? exitsOf(all, station).map((e) => ({ ...e, stop: stops && stopsNear(stops, e, EXIT_STOP_M, 1)[0] })) : []), [all, stops, station])
+  const wheelchair = useWheelchair()
   const lifts = station ? liftsAt(station, status?.lifts) : []
+
+  const broken = lifts.length > 0 && (
+    <section className="mt-5 rounded-3xl bg-maybe-tint px-4 py-3 text-sm text-maybe dark:bg-maybe-deep dark:text-maybe-dark">
+      <h2 className="font-bold">{t('rail.lift')}</h2>
+      {lifts.map((l, i) => (
+        <p key={i} className="mt-1 font-semibold" lang="en">
+          {l}
+        </p>
+      ))}
+    </section>
+  )
 
   return (
     <Screen title={station?.name ?? t('tab.mrt')}>
@@ -42,6 +57,8 @@ export default function Station() {
       {station && (
         <>
           <StationNow station={station} status={status} />
+          {/* First of all for someone who can't take the stairs. */}
+          {wheelchair.on && broken}
           {status?.trains?.disrupted && <TrainStatus status={status} />}
           <Link to={tripUrl(station)} className="btn-main mt-4">
             <Icon name="directions" />
@@ -52,16 +69,7 @@ export default function Station() {
             <NextTrains rail={rail} station={station} />
           </div>
           <p className="muted mt-2 text-sm">{t('rail.note')}</p>
-          {lifts.length > 0 && (
-            <section className="mt-5 rounded-3xl bg-maybe-tint px-4 py-3 text-sm text-maybe dark:bg-maybe-deep dark:text-maybe-dark">
-              <h2 className="font-bold">{t('rail.lift')}</h2>
-              {lifts.map((l, i) => (
-                <p key={i} className="mt-1 font-semibold" lang="en">
-                  {l}
-                </p>
-              ))}
-            </section>
-          )}
+          {!wheelchair.on && broken}
           {groups.length > 0 && (
             <>
               <h2 className="section mt-6">{t('rail.firstLast')}</h2>
@@ -94,7 +102,10 @@ export default function Station() {
                     <span className="flex w-9 shrink-0 justify-center">
                       <ExitSign code={e.code} />
                     </span>
-                    <span className="min-w-0 flex-1 truncate font-semibold">{e.stop ? e.stop.name : t('rail.exitNoStop')}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-semibold">{e.stop ? e.stop.name : t('rail.exitNoStop')}</span>
+                      {wheelchair.data && <Access value={exitAccess(wheelchair.data, station.name, e.code)} />}
+                    </span>
                     {e.stop && (
                       <span className="muted flex shrink-0 items-center gap-1 text-sm font-semibold tabular-nums">
                         <Icon name="bus" className="h-4 w-4" />
@@ -104,6 +115,7 @@ export default function Station() {
                   </li>
                 ))}
               </ul>
+              {wheelchair.on && <p className="muted mt-2 text-sm">{t(wheelchair.failed ? 'wheel.failed' : 'wheel.source')}</p>}
             </>
           )}
           {buses.length > 0 && <BusBoard id={`station/${station.codes[0]}`} sections={[{ title: t('rail.buses'), stops: buses }]} position={station} nameOf={nameOf} autoOpen={false} saved={saved} pins={pins} />}

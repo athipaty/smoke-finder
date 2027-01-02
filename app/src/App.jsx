@@ -27,6 +27,7 @@ const Search = lazy(loadSearch)
 const loadOwnPlace = () => import('./screens/OwnPlace.jsx')
 const OwnPlace = lazy(loadOwnPlace)
 const StopsMap = lazy(() => import('./screens/StopsMap.jsx'))
+const Toilets = lazy(() => import('./screens/Toilets.jsx'))
 const Settings = lazy(() => import('./screens/Settings.jsx'))
 const Report = lazy(() => import('./screens/Report.jsx'))
 const PrivacyRoute = lazy(() => import('./screens/Privacy.jsx'))
@@ -47,7 +48,7 @@ const Onboarding = lazy(() => import('./screens/Onboarding.jsx'))
 // Each screen gets its own page title, so screen readers and the browser's
 // tab list say where you are.
 const TITLES = {
-  '/': 'bus.title', '/plan': 'plan.title', '/mrt': 'tab.mrt', '/mrt/station': 'tab.mrt', '/mrt/trip': 'rail.trip', '/my': 'bus.mine', '/go': 'go.title', '/stops': 'tab.map', '/search': 'tab.search', '/place': 'place.title', '/settings': 'settings.title', '/report': 'report.title', '/privacy': 'privacy.title',
+  '/': 'bus.title', '/plan': 'plan.title', '/mrt': 'tab.mrt', '/mrt/station': 'tab.mrt', '/mrt/trip': 'rail.trip', '/my': 'bus.mine', '/go': 'go.title', '/stops': 'tab.map', '/search': 'tab.search', '/place': 'place.title', '/toilets': 'wheel.toilets', '/settings': 'settings.title', '/report': 'report.title', '/privacy': 'privacy.title',
   '/check': 'check.title', '/map': 'near.title', '/add': 'add.title', '/rules': 'rules.title',
 }
 function PageTitle() {
@@ -105,6 +106,7 @@ function Screens() {
               <Route path="/bus" element={<BusPage />} />
               {/* Direct buses to a stop: no button leads here any more, old links still work. */}
               <Route path="/go" element={<Go />} />
+              <Route path="/toilets" element={<Toilets />} />
               <Route path="/settings" element={<Settings />} />
               <Route path="/report" element={<Report />} />
               <Route path="/privacy" element={<PrivacyRoute />} />

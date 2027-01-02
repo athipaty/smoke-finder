@@ -4,6 +4,8 @@ import InstallCard from '../components/InstallCard.jsx'
 import Icon from '../components/Icon.jsx'
 import { TrainAlert } from '../components/busKit.jsx'
 import { OWN, ownPlace, ownPlaceUrl, setOwnPlace } from '../places.js'
+import { wheelchairOn } from '../access.js'
+import { save, KEYS } from '../storage.js'
 import { LanguagePicker, useI18n } from '../i18n/index.jsx'
 
 export default function Settings() {
@@ -11,6 +13,11 @@ export default function Settings() {
   const navigate = useNavigate()
   const location = useLocation()
   const [own, setOwn] = useState(() => OWN.map((which) => ({ which, place: ownPlace(which) })))
+  const [wheelchair, setWheelchair] = useState(wheelchairOn)
+  const switchWheelchair = () => {
+    save(KEYS.wheelchair, wheelchair ? '0' : '1')
+    setWheelchair(!wheelchair)
+  }
   const remove = (which) => {
     setOwnPlace(which, null)
     setOwn(own.map((x) => (x.which === which ? { which, place: null } : x)))
@@ -27,6 +34,16 @@ export default function Settings() {
           <span>{t('common.language')}</span>
           <LanguagePicker />
         </div>
+        <button type="button" role="switch" aria-checked={wheelchair} onClick={switchWheelchair} className={`${row} w-full text-left`}>
+          <Icon name="wheelchair" className="h-5 w-5 text-go dark:text-go-dark" />
+          <span className="min-w-0 flex-1">
+            <span className="block">{t('wheel.title')}</span>
+            <span className="muted block text-sm font-semibold leading-snug">{t('wheel.about')}</span>
+          </span>
+          <span aria-hidden="true" className={`flex h-7 w-12 shrink-0 items-center rounded-full p-1 transition-colors ${wheelchair ? 'justify-end bg-go dark:bg-go-dark' : 'bg-stone-300 dark:bg-stone-700'}`}>
+            <span className="h-5 w-5 rounded-full bg-white shadow" />
+          </span>
+        </button>
         {own.map(({ which, place }) => (
           <div key={which} className="flex items-center">
             <Link to={ownPlaceUrl(which)} className={`${row} min-w-0 flex-1`}>

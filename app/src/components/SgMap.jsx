@@ -119,6 +119,10 @@ export const StopMarker = ({ position, label, selected = false, onClick }) => (
   />
 )
 
+// A toilet for wheelchairs.
+const TOILET = L.divIcon({ className: '', iconSize: [30, 30], html: '<span class="flex h-full w-full items-center justify-center rounded-full border-2 border-white bg-violet-700 text-xs font-black text-white shadow-float">WC</span>' })
+export const ToiletMarker = ({ position, label, onClick }) => <Marker position={position} icon={TOILET} title={label} alt={label} eventHandlers={{ click: onClick, keypress: (e) => e.originalEvent.key === 'Enter' && onClick() }} />
+
 // `options`: Leaflet's own. `cover`: pixels at the top and bottom of the map hidden under other things.
 export default function SgMap({ center, fit = [], cover = NO_COVER, className = '', options, children }) {
   const dark = usePrefersDark()

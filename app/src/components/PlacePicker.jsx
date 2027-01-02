@@ -11,11 +11,26 @@ import { searchStations } from '../railLogic.js'
 import { loadNetwork } from '../railNetwork.js'
 import { stopPlace, useSavedStops } from './busKit.jsx'
 import Icon from './Icon.jsx'
+import { Access } from './Wheelchair.jsx'
+import { YES, accessOf, friendlyExits, friendlyFirst } from '../../../src/access.js'
+import { useWheelchair } from '../access.js'
 import { StationInput } from './railKit.jsx'
 
 const withIcon = (name) => (p) => ({ ...p, icon: name })
 const asStop = (s) => ({ ...stopPlace(s), icon: 'bus' })
 export const asStation = (s) => ({ name: s.name, detail: `MRT · ${s.codes.join(' / ')}`, icon: 'train', lat: s.lat, lng: s.lng })
+
+// What is known for wheelchairs about places in a list (`access`: null is not
+// known); nothing when the setting is off. A station: by its exits. Not for bus
+// stops, and not for home and work.
+export function withAccess(list, data, t) {
+  if (!data) return list
+  return list.map((p) => {
+    if (p.label || p.icon === 'bus') return p
+    const exits = p.detail?.startsWith('MRT · ') ? friendlyExits(data, p.name) : null
+    return exits ? { ...p, access: exits.length ? YES : null, exits: exits.join(', ') } : { ...p, access: accessOf(data, p) }
+  })
+}
 
 // Before typing: home and work, the last places, saved stops, popular places.
 export function firstIdeas(recent, saved, t, own = true) {
@@ -48,7 +63,7 @@ export function PlaceSections({ sections, typed, position, onPick }) {
       {section.title && <h2 className="section mt-5">{t(section.title)}</h2>}
       <ul className="card mt-3 overflow-hidden">
         {section.list.map((p, i) => (
-          <PlaceRow key={`${p.name}/${i}`} icon={p.icon} name={p.label ?? p.name} detail={p.label ? p.name : p.detail} typed={typed} far={position && distanceText(metresBetween(position, p))} onClick={() => onPick({ name: p.name, detail: p.detail, lat: p.lat, lng: p.lng })} />
+          <PlaceRow key={`${p.name}/${i}`} icon={p.icon} name={p.label ?? p.name} detail={p.label ? p.name : p.detail} typed={typed} far={position && distanceText(metresBetween(position, p))} access={p.access} accessText={p.exits && t('wheel.exits', { list: p.exits })} onClick={() => onPick({ name: p.name, detail: p.detail, lat: p.lat, lng: p.lng })} />
         ))}
       </ul>
     </section>
@@ -70,11 +85,13 @@ export default function PlacePicker({ label, position, recent, here, own, onMap,
   }, [])
   const text = query.trim()
   const places = usePlaces(text)
-  const shops = useShops(text, position)
+  const wheelchair = useWheelchair()
+  const shops = useShops(text, position, wheelchair.data)
   const saved = useSavedStops().items
 
   const sections = useMemo(() => {
-    if (!text) return firstIdeas(recent, saved, t, own)
+    const { data } = wheelchair
+    if (!text) return firstIdeas(recent, saved, t, own).map((s) => ({ ...s, list: withAccess(s.list, data, t) }))
     const list = onlyOnce([
       ...suggest(recent, text, 2).map(withIcon('clock')),
       ...searchStations(lists.stations, text, 2).map(asStation),
@@ -82,8 +99,8 @@ export default function PlacePicker({ label, position, recent, here, own, onMap,
       ...shopsAndPlaces(shops.list, places.list).map(withIcon('pin')),
       ...searchStops(lists.stops, text, position, 3).map(asStop),
     ])
-    return list.length ? [{ list }] : []
-  }, [text, lists, places.list, shops.list, recent, saved, position, t, own])
+    return list.length ? [{ list: data ? friendlyFirst(withAccess(list, data, t)) : list }] : []
+  }, [text, lists, places.list, shops.list, recent, saved, position, t, own, wheelchair.data])
 
   return (
     <>
@@ -122,7 +139,7 @@ function Marked({ name, typed }) {
   )
 }
 
-export function PlaceRow({ icon, name, detail, far, typed, onClick }) {
+export function PlaceRow({ icon, name, detail, far, typed, access, accessText, onClick }) {
   return (
     <li className="border-t border-stone-100 first:border-t-0 dark:border-stone-800">
       <button type="button" onClick={onClick} className="flex w-full items-center gap-3 px-4 py-3 text-left active:opacity-70">
@@ -130,6 +147,7 @@ export function PlaceRow({ icon, name, detail, far, typed, onClick }) {
         <span className="min-w-0 flex-1">
           <span className="block font-extrabold leading-snug"><Marked name={name} typed={typed} /></span>
           {detail && <span className="muted block truncate text-sm font-semibold leading-snug">{detail}</span>}
+          {access !== undefined && <Access value={access} text={accessText || undefined} />}
         </span>
         {far && <span className="muted shrink-0 text-sm font-semibold">{far}</span>}
       </button>

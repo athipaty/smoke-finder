@@ -4,7 +4,7 @@ import { useI18n } from '../i18n/index.jsx'
 // Privacy notice and terms of use. Kept in English (the version that applies);
 // other languages show a short note saying so. Every statement here must match
 // what the app and backend actually do: update this page when they change.
-const UPDATED = '1 January 2027'
+const UPDATED = '2 January 2027'
 
 const SECTIONS = [
   {
@@ -69,7 +69,7 @@ const SECTIONS = [
     title: 'Things kept only on your phone',
     icon: '📱',
     body: [
-      'Your saved spots, buses and bus stops, home and work, language, your answer to the age question and similar settings stay in your browser on your phone. So does your last Nearby list (up to 7 days old), and the map data around the last 5 places you checked (up to 30 days old), so the app works when you have no signal. Clearing the browser data for this site removes them.',
+      'Your saved spots, buses and bus stops, home and work, language, the "Wheelchair" setting, your answer to the age question and similar settings stay in your browser on your phone. So does your last Nearby list (up to 7 days old), and the map data around the last 5 places you checked (up to 30 days old), so the app works when you have no signal. Clearing the browser data for this site removes them.',
     ],
   },
   {

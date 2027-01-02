@@ -6,6 +6,9 @@ import { msLeft } from '../busLogic.js'
 import { Screen, busUrl, useQuickPosition } from '../components/busKit.jsx'
 import Icon from '../components/Icon.jsx'
 import PlacePicker from '../components/PlacePicker.jsx'
+import { Access } from '../components/Wheelchair.jsx'
+import { exitAccess, friendlyExits } from '../../../src/access.js'
+import { useWheelchair } from '../access.js'
 import { tripExits } from '../exitLogic.js'
 import { useExits } from '../exits.js'
 import { Badge, ExitSign, useRail } from '../components/railKit.jsx'
@@ -107,6 +110,8 @@ export default function Plan() {
   }, [found.trips, open])
   const { net, days } = useRail()
   const exits = useExits()
+  const wheelchair = useWheelchair()
+  const friendly = wheelchair.data && ((name) => friendlyExits(wheelchair.data, name))
   const rail = useMemo(() => net && days && { net, day: days.today, tomorrow: days.tomorrow, midnight: days.midnight }, [net, days])
   const { byStop, nowMs } = useArrivals(codes)
   // Trips you can still make first; OneMap also names trains that no longer run.
@@ -211,9 +216,10 @@ export default function Plan() {
               <Icon name="refresh" />
             </button>
           </div>
+          {wheelchair.on && <p className="mb-3 rounded-3xl bg-maybe-tint px-4 py-3 text-sm font-semibold text-maybe dark:bg-maybe-deep dark:text-maybe-dark">{t('wheel.trips')}</p>}
           <ul className="mt-1 space-y-3">
             {trips.map(({ trip, next, gone }, i) => (
-              <Trip key={wayOf(trip)} trip={trip} exits={tripExits(exits, trip, found.start, to)} next={next} gone={gone} fastest={i === 0 && !gone && trips.length > 1} open={open === wayOf(trip)} onToggle={() => setOpen(open === wayOf(trip) ? null : wayOf(trip))} nowMs={nowMs} clock={clock} from={found.start} to={to} />
+              <Trip key={wayOf(trip)} trip={trip} exits={tripExits(exits, trip, found.start, to, friendly)} access={wheelchair.data} next={next} gone={gone} fastest={i === 0 && !gone && trips.length > 1} open={open === wayOf(trip)} onToggle={() => setOpen(open === wayOf(trip) ? null : wayOf(trip))} nowMs={nowMs} clock={clock} from={found.start} to={to} />
             ))}
           </ul>
           <p className="muted mt-4 text-sm">
@@ -243,19 +249,22 @@ function NextTimes({ times, first, mode, nowMs, clock }) {
 }
 
 // "Take exit [B]" after the train, "Go in at exit [4]" before it.
-function ExitLine({ exit }) {
+function ExitLine({ exit, access }) {
   const { t } = useI18n()
   const [before, after] = t(exit.way === 'out' ? 'plan.exitOut' : 'plan.exitIn', { exit: '|' }).split('|')
   return (
-    <span className="my-0.5 flex items-center gap-1.5 font-extrabold">
-      {before}
-      <ExitSign code={exit.code} />
-      {after}
+    <span className="my-0.5 block">
+      <span className="flex items-center gap-1.5 font-extrabold">
+        {before}
+        <ExitSign code={exit.code} />
+        {after}
+      </span>
+      {access && <Access value={exitAccess(access, exit.station, exit.code)} />}
     </span>
   )
 }
 
-function Trip({ trip, exits, next: rides, gone, fastest, open, onToggle, nowMs, clock, from, to }) {
+function Trip({ trip, exits, access, next: rides, gone, fastest, open, onToggle, nowMs, clock, from, to }) {
   const { t } = useI18n()
   const navigate = useNavigate()
   const ride = firstRide(trip)
@@ -305,9 +314,9 @@ function Trip({ trip, exits, next: rides, gone, fastest, open, onToggle, nowMs, 
                   <span className="min-w-0 flex-1">
                     {l.mode === 'walk' ? (
                       <span className="block font-semibold leading-snug">
-                        {exits[i]?.way === 'out' && <ExitLine exit={exits[i]} />}
+                        {exits[i]?.way === 'out' && <ExitLine exit={exits[i]} access={access} />}
                         {t('rail.walkTo', { n: minutes(l.end - l.start), place: next ? next.from.name : to.name })}
-                        {exits[i]?.way === 'in' && <ExitLine exit={exits[i]} />}
+                        {exits[i]?.way === 'in' && <ExitLine exit={exits[i]} access={access} />}
                       </span>
                     ) : (
                       <>

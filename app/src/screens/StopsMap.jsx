@@ -4,10 +4,12 @@ import { Link, useLocation } from 'react-router-dom'
 import { stopsNear } from '../busLogic.js'
 import { BusBoard, stopPlace, usePins, useQuickPosition, useSavedStops, useStops } from '../components/busKit.jsx'
 import Icon from '../components/Icon.jsx'
-import SgMap, { PinMarker, StopMarker, YouMarker } from '../components/SgMap.jsx'
+import SgMap, { PinMarker, StopMarker, ToiletMarker, YouMarker } from '../components/SgMap.jsx'
 import { distanceText, metresBetween } from '../format.js'
 import { useGeo } from '../geo.jsx'
 import { useI18n } from '../i18n/index.jsx'
+import { toiletPlace } from '../toilets.js'
+import { useWheelchair } from '../access.js'
 import { rememberPlace } from '../places.js'
 import { load, save, KEYS } from '../storage.js'
 
@@ -98,6 +100,7 @@ export default function StopsMap() {
   }
   const pinPlace = useMemo(() => {
     if (!pin) return null
+    if (pin.toilet) return toiletPlace(pin.toilet, stops, t)
     const [stop] = stops ? stopsNear(stops, pin, NEAR_STOP_M, 1) : []
     if (stop?.distanceM <= ON_STOP_M) return stopPlace(stop)
     return { ...pin, name: stop ? t('plan.nearStop', { place: stop.name }) : t('map.pin'), detail: stop ? t('map.pin') : undefined }
@@ -109,6 +112,9 @@ export default function StopsMap() {
     return stops.filter((s) => view.bounds.contains([s.lat, s.lng])).slice(0, MAX_SHOWN)
   }, [stops, view])
 
+  const { data } = useWheelchair()
+  const toilets = useMemo(() => (data && view && view.zoom >= MIN_ZOOM ? data.toilets.filter((w) => view.bounds.contains([w.lat, w.lng])) : []), [data, view])
+
   return (
     <main className="relative h-[calc(100dvh-4rem-env(safe-area-inset-bottom))] overflow-hidden" style={{ '--map-covered': selected ? '45%' : pin ? '9.5rem' : '0px' }}>
       <h1 className="sr-only">{t('tab.map')}</h1>
@@ -119,6 +125,9 @@ export default function StopsMap() {
           <Hold tap={choose} onPin={putPin} />
           {pin && <PinMarker position={[pin.lat, pin.lng]} colour="#dc2626" label={t('map.pin')} selected />}
           {position && <YouMarker position={[position.lat, position.lng]} />}
+          {toilets.map((w) => (
+            <ToiletMarker key={`${w.lat}/${w.lng}/${w.name}`} position={[w.lat, w.lng]} label={toiletPlace(w, null, t).name} onClick={() => putPin({ lat: w.lat, lng: w.lng, toilet: w })} />
+          ))}
           {shown.map((s) => (
             <StopMarker key={s.code} position={[s.lat, s.lng]} label={s.name} selected={s.code === selected?.code} onClick={() => (choose ? putPin({ lat: s.lat, lng: s.lng }) : (putPin(null), setSelected(s)))} />
           ))}

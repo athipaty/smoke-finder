@@ -6,6 +6,7 @@ import { useBusAlerts } from '../busAlerts.js'
 import { busNumbers, clock, doubtful, serviceDay } from '../busLogic.js'
 import { Away, Deck, Freshness, LOADS, Load, PinButton, coming, idleText, plainStop, timeLabel, usePins, useQuickPosition, useStops, busUrl } from '../components/busKit.jsx'
 import Icon from '../components/Icon.jsx'
+import { BusAccess } from '../components/Wheelchair.jsx'
 import { useGeo } from '../geo.jsx'
 import { useI18n } from '../i18n/index.jsx'
 
@@ -180,6 +181,7 @@ export default function BusPage() {
                   {LOADS[next.load] && <Load load={next.load} />}
                   {next.m != null && <Away m={next.m} />}
                   <Deck bus={next} />
+                  <BusAccess bus={next} />
                 </div>
                 {(doubtful(next, nowMs) || !next.live) && <p className="mt-1 text-sm font-semibold text-maybe dark:text-maybe-dark">{t(next.live ? 'bus.doubt' : 'bus.timetable')}</p>}
                 {later.length > 0 && (
@@ -189,6 +191,7 @@ export default function BusPage() {
                         <span className={`min-w-[4.5rem] text-lg font-extrabold tabular-nums ${b.live ? '' : 'text-maybe dark:text-maybe-dark'}`}>{timeLabel(b, nowMs, t)}</span>
                         {LOADS[b.load] && <Load load={b.load} />}
                         <Deck bus={b} />
+                        <BusAccess bus={b} />
                       </li>
                     ))}
                   </ul>

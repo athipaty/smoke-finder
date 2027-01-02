@@ -4,7 +4,7 @@ const M=require('./copy/models/smoke/SmokeBusAlert');let db=[];let id=0;const hi
 const q=v=>({lean:async()=>v&&(Array.isArray(v)?v.map(x=>({...x})):{...v})});
 M.find=f=>q(db.filter(a=>hit(a,f)));M.countDocuments=async f=>db.filter(a=>hit(a,f)&&!f.$nor?.some(n=>hit(a,n))).length;M.findOneAndDelete=async f=>{const i=db.findIndex(a=>hit(a,f));return i<0?null:db.splice(i,1)[0]};
 M.findOneAndUpdate=(f,d)=>{let a=db.find(a=>hit(a,f));if(!a)db.push(a={_id:++id,...f});Object.assign(a,d);return q(a)};
-let clock=Date.parse('2026-12-30T14:00:00Z');const rn=Date.now.bind(Date);const base=rn();let skew=clock-base;Date.now=()=>rn()+skew;
+let clock=Date.parse('2099-12-30T14:00:00Z');const rn=Date.now.bind(Date);const base=rn();let skew=clock-base;Date.now=()=>rn()+skew;
 let eta=clock+12*60e3,gone=false,ltaDown=false,arrCalls=0;const real=fetch;
 const row=(no,d,s,c,f,l)=>({ServiceNo:no,Direction:d,StopSequence:s,BusStopCode:c,WD_FirstBus:f,WD_LastBus:l,SAT_FirstBus:f,SAT_LastBus:l,SUN_FirstBus:'-',SUN_LastBus:'-'});
 const routes=[row('143',1,1,'09023','0530','2345'),row('143',1,2,'09047','0540','2355'),row('143',1,3,'09023','0630','0045'),row('7',1,1,'09023','0600','0015'),row('7',1,2,'11111','0610','0030'),row('7',2,1,'11111','0600','2300'),row('7',2,2,'09023','0610','2310')];

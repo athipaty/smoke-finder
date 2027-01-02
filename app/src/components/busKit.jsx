@@ -10,6 +10,7 @@ import { useI18n } from '../i18n/index.jsx'
 import { load, save, KEYS } from '../storage.js'
 import { rememberPlace } from '../places.js'
 import Icon from './Icon.jsx'
+import { BusAccess } from './Wheelchair.jsx'
 
 const MAX_OPEN = 5 // the server answers for up to 15 stops at once: these and the pins
 const MAX_PINS = 10
@@ -190,6 +191,7 @@ export function BusRow({ service, no, stop, place, nowMs, pinned, onPin, status,
                 {next.m != null && !doubt && <Away m={next.m} />}
                 {/* Only the double-deckers here, so they stand out; the bus's page names every type. */}
                 {(next.type === 'DD' || next.dd) && <Deck bus={next} />}
+                <BusAccess bus={next} />
               </span>
               {(doubt || !next.live) && <span className="block text-sm font-semibold leading-snug text-maybe dark:text-maybe-dark">{t(doubt ? 'bus.doubt' : 'bus.timetable')}</span>}
               {lastSoon && <span className="block text-sm font-bold leading-snug text-stop dark:text-stop-dark">{t('bus.lastAt', { time: clock(day.last, lang) })}</span>}

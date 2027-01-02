@@ -3,8 +3,10 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { searchStops } from '../busLogic.js'
 import { BusBoard, Screen, busUrl, usePins, useQuickPosition, useSavedStops, useStops } from '../components/busKit.jsx'
 import { StationRow, stationUrl } from '../components/railKit.jsx'
-import { OnMap, PlaceSections, asStation, firstIdeas } from '../components/PlacePicker.jsx'
+import { OnMap, PlaceSections, asStation, firstIdeas, withAccess } from '../components/PlacePicker.jsx'
 import Icon from '../components/Icon.jsx'
+import { friendlyFirst } from '../../../src/access.js'
+import { useWheelchair } from '../access.js'
 import { useGeo } from '../geo.jsx'
 import { useI18n } from '../i18n/index.jsx'
 import { onlyOnce, suggest } from '../planLogic.js'
@@ -49,7 +51,8 @@ export default function Search() {
   // Places to go to, also by postcode; a bus number or stop code is not one.
   const word = (/[a-z]/i.test(text) && !bus) || /^\d{6}$/.test(text) ? text : ''
   const places = usePlaces(word)
-  const shops = useShops(word, position)
+  const wheelchair = useWheelchair()
+  const shops = useShops(word, position, wheelchair.data)
   const navigate = useNavigate()
   const goTo = (place) => {
     rememberPlace(place)
@@ -59,9 +62,10 @@ export default function Search() {
   const goals = useMemo(() => {
     if (!word) return []
     const as = (icon) => (p) => ({ ...p, icon })
-    return onlyOnce([...trains.slice(0, 2).map(asStation), ...suggest(recentPlaces(), word, 2).map(as('clock')), ...suggest(POPULAR, word, 2).map(as('star')), ...shopsAndPlaces(shops.list, places.list).map(as('pin'))]).slice(0, 6)
-  }, [word, trains, places.list, shops.list])
-  const ideas = useMemo(() => firstIdeas(recentPlaces(), saved.items, t), [saved.items, t])
+    const list = onlyOnce([...trains.slice(0, 2).map(asStation), ...suggest(recentPlaces(), word, 2).map(as('clock')), ...suggest(POPULAR, word, 2).map(as('star')), ...shopsAndPlaces(shops.list, places.list).map(as('pin'))]).slice(0, wheelchair.data ? 8 : 6)
+    return wheelchair.data ? friendlyFirst(withAccess(list, wheelchair.data, t)) : list
+  }, [word, trains, places.list, shops.list, wheelchair.data, t])
+  const ideas = useMemo(() => firstIdeas(recentPlaces(), saved.items, t).map((s) => ({ ...s, list: withAccess(s.list, wheelchair.data, t) })), [saved.items, t, wheelchair.data])
 
   return (
     <Screen title={t('plan.title')}>
@@ -135,6 +139,7 @@ export default function Search() {
       )}
       {text && stops && !found.length && !trains.length && !goals.length && !places.waiting && !shops.waiting && !bus && <p className="muted mt-5 font-semibold">{t('plan.noPlace')}</p>}
       {found.length > 0 && <BusBoard id="search" key={text} sections={[{ stops: found }]} position={position} nameOf={nameOf} autoOpen={found.length === 1} saved={saved} pins={pins} />}
+      {wheelchair.on && <p className="muted mt-4 text-sm">{t(wheelchair.failed ? 'wheel.failed' : 'wheel.source')}</p>}
     </Screen>
   )
 }

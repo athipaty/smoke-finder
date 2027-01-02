@@ -6,6 +6,7 @@ import { stopsNear } from '../busLogic.js'
 import { BusBoard, Screen, TrainAlert, stopPlace, usePins, useQuickPosition, useSavedStops, useStops } from '../components/busKit.jsx'
 import { HomeWork, SearchLink } from '../components/Goals.jsx'
 import Icon from '../components/Icon.jsx'
+import { ToiletsLink } from '../components/Wheelchair.jsx'
 import { metresBetween } from '../format.js'
 import { useGeo } from '../geo.jsx'
 import { useI18n } from '../i18n/index.jsx'
@@ -51,6 +52,7 @@ export default function Nearby() {
         <TrainAlert />
         <SearchLink />
         <HomeWork />
+        <ToiletsLink position={position} />
         <div className="flex flex-1 flex-col items-center justify-center py-8 text-center">
           <span className="flex h-28 w-28 items-center justify-center rounded-full bg-go-tint text-go ring-[14px] ring-go/10 dark:bg-go-deep dark:text-go-dark dark:ring-go-dark/10">
             <Icon name="bus" className="h-14 w-14" />
@@ -82,6 +84,7 @@ export default function Nearby() {
       <TrainAlert />
       <SearchLink />
       <HomeWork />
+      <ToiletsLink position={position} />
       {saved.items.length > 0 && (
         <nav aria-label={t('go.quick')} className="-mx-4 mt-3 flex items-center gap-2 overflow-x-auto px-4 pb-1">
           <span className="shrink-0 text-sm font-extrabold">{t('go.quick')}</span>

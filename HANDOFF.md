@@ -167,6 +167,17 @@ Use build + preview, not the dev server, for pictures: it showed old files.
   "Bus and train times" under it. Postcodes work too.
 - At a bus stop only "Fastest way here". `/go` (direct buses only) still opens by address, but no button leads there.
 
+### Wheelchair, step 1 (built 2 January 2027, not live yet)
+- Settings has a "Wheelchair" switch (`sf.wheelchair`, on the phone only). On: friendly places first and every place marked in the
+  search, "Wheelchair toilets" (`/toilets`, a row on Nearby, WC on the map), station exits marked, broken lifts first on a station,
+  trips use a friendly exit when one is known, and buses say whether they take wheelchairs (`wab` from LTA's `Feature`).
+- Data: the GitHub job "Wheelchair access" (`scripts/build-access.js`, work branches only) packs OpenStreetMap's wheelchair tags into
+  `app/public/access.json`. Run it every month or so. Only phones with the switch on fetch it.
+- **Never guess**: another branch of a shop, or a name that only looks alike, stays "Not known yet" (`src/access.js`, 15 m; 250 m for
+  malls and the like). Two answers: the worse one. Never call a trip wheelchair-friendly: OneMap has no step-free routes for other apps.
+- BCA's list on data.gov.sg was taken down. Next steps, when the owner asks: 2. people vote "Can a wheelchair get in?"; 3. step-free routes.
+- Check: `dev-checks/wheelchair.cjs`. Release the server first (`wab`).
+
 ### Choose on the map (live since 2 January 2027)
 - "Where to?" (`Search.jsx`, and `Plan.jsx` when changing "To") has `OnMap`, a link to `/stops` with `state.choose`: there one tap
   puts the pin, also on a stop. From the Map tab itself a tap on a stop still shows its times and a pin needs a hold.

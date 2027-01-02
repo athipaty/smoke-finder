@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { accessOf, friendlyFirst } from '../../src/access.js'
 import { asOnMap, filesOf, searchShops, wordsOf } from '../../src/shops.js'
 import { searchPlaces } from './api.js'
 import { metresBetween } from './format.js'
@@ -8,6 +9,7 @@ import { load, save, KEYS } from './storage.js'
 
 const WAIT_MS = 350 // after the last letter, before the server is asked
 export const MIN_LETTERS = 3
+const AMONG = 30 // the nearest shops, to find friendly ones in
 
 // Places by name, address or postcode, from the server: { list, waiting, failed }
 export function usePlaces(text) {
@@ -49,7 +51,8 @@ function shopFile(f) {
     )
   return files.get(f)
 }
-export function useShops(typed, position) {
+// `access`: what is known for wheelchairs; then the friendly ones of the nearest come first.
+export function useShops(typed, position, access = null) {
   const { t } = useI18n()
   const text = asOnMap(typed)
   const need = filesOf(text).slice(0, 4).join()
@@ -68,9 +71,12 @@ export function useShops(typed, position) {
   }, [need])
   const list = useMemo(() => {
     if (!need) return []
-    const found = searchShops(ready.shops, text, position && ((p) => metresBetween(position, p)))
+    const metresTo = position && ((p) => metresBetween(position, p))
+    const found = access
+      ? friendlyFirst(searchShops(ready.shops, text, metresTo, AMONG).map((s) => ({ ...s, access: accessOf(access, s) }))).slice(0, 6)
+      : searchShops(ready.shops, text, metresTo)
     return found.map((s) => (s.detail.startsWith('~') ? { ...s, detail: t('plan.nearStop', { place: s.detail.slice(1) }) } : s))
-  }, [ready, need, text, position, t])
+  }, [ready, need, text, position, t, access])
   return { list, waiting: Boolean(need) && ready.need !== need }
 }
 

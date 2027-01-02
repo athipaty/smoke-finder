@@ -25,7 +25,7 @@ export function packAccess(elements, exits) {
   const places = new Map()
   const toilets = []
   const known = {}
-  const all = Object.entries(exits).flatMap(([station, list]) => list.map(([code, lat, lng]) => ({ station, code, lat, lng })))
+  const all = Object.entries(exits).flatMap(([station, list]) => list.map(([code, lat, lng]) => ({ station, code, lat, lng, twice: list.filter((e) => e[0] === code).length > 1 })))
   for (const el of elements) {
     const t = el.tags ?? {}
     const at = el.center ?? el
@@ -39,7 +39,8 @@ export function packAccess(elements, exits) {
         .map((e) => ({ ...e, m: metresBetween(e, p) }))
         .filter((e) => (code ? e.code === code && e.m < EXIT_M : e.m < EXIT_NO_NUMBER_M))
         .sort((a, b) => a.m - b.m)[0]
-      if (near) (known[near.station] ??= {})[near.code] = Math.max(access, known[near.station][near.code] ?? 0)
+      // Two exits with one letter (an MRT and an LRT station): which one is meant can't be shown.
+      if (near && !near.twice) (known[near.station] ??= {})[near.code] = Math.max(access, known[near.station][near.code] ?? 0)
       continue
     }
     const name = (/[a-z0-9]/i.test(t.name ?? '') ? t.name : (t['name:en'] ?? '')).trim()
