@@ -1,5 +1,5 @@
 // Where smoking is banned in Singapore, mapped to OpenStreetMap features.
-// Source of the rules: https://www.nea.gov.sg/our-services/smoking-prohibition/overview
+// Source of the rules: https://www.nea.gov.sg/service-and-information/smoking-prohibition/where-you-can-cant-smoke-singapore
 //
 // Each rule:
 //   inside        verdict when the point is inside the shape ('red' | 'amber')
@@ -13,11 +13,11 @@
 //   tiled         fetched in map tiles (too big for one query) and clipped to Singapore
 //   bufferFor     per-element buffer from its OSM tags, stored on the zone as `bufferM`
 
-export const NEA_SOURCE = 'https://www.nea.gov.sg/our-services/smoking-prohibition/overview'
-// When these rules were last compared with NEA's list, and the "Last updated"
-// date NEA's page showed then. The backend alerts the moderator when NEA's date
-// changes (jobs/smokeDigest.js), meaning it's time to compare again.
-export const RULES_CHECKED = { on: '2026-10-28', neaPageUpdated: '2026-08-20' }
+export const NEA_SOURCE = 'https://www.nea.gov.sg/service-and-information/smoking-prohibition/where-you-can-cant-smoke-singapore'
+// When these rules were last compared with NEA's list. A person has to:
+// NEA's site keeps programs out. The backend reminds the moderator every month
+// (jobs/smokeDigest.js).
+export const RULES_CHECKED = { on: '2027-01-02' }
 export const FINE_NOTE = 'Fines up to $1,000'
 export const DISCLAIMER = 'Guidance only. Follow signs on site and NEA rules.'
 

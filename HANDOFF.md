@@ -167,6 +167,11 @@ Use build + preview, not the dev server, for pictures: it showed old files.
   "Bus and train times" under it. Postcodes work too.
 - At a bus stop only "Fastest way here". `/go` (direct buses only) still opens by address, but no button leads there.
 
+### NEA's smoking rules (2 January 2027)
+- NEA's new site has no dates, and its robots.txt and firewall keep programs out (Singapore Statutes Online refuses them too): **don't
+  read either with a script**. The server sends a reminder on the 1st of each month (`jobs/smokeDigest.js`); a person compares the list
+  with `src/rules.js` and sets `RULES_CHECKED`. Last compared 2 January 2027: nothing new.
+
 ### Wheelchair, step 1 (live since 2 January 2027)
 - Settings has a "Wheelchair" switch (`sf.wheelchair`, on the phone only). On: friendly places first and every place marked in the
   search, "Wheelchair toilets" (`/toilets`, a row on Nearby, WC on the map), station exits marked, broken lifts first on a station,

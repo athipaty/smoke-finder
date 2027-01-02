@@ -33,7 +33,7 @@ npm run import        # load data/zones.json into MongoDB (needs MONGO_URI, e.g.
 4. Otherwise **green**, unless GPS accuracy is worse than 20 m → **amber**.
 
 Rules, buffers and wording live in `src/rules.js`, mapped from
-[NEA's list of prohibited places](https://www.nea.gov.sg/our-services/smoking-prohibition/overview).
+[NEA's list of prohibited places](https://www.nea.gov.sg/service-and-information/smoking-prohibition/where-you-can-cant-smoke-singapore).
 
 ## Data
 

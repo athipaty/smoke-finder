@@ -286,7 +286,7 @@ export default {
   'detail.byModerator': "เพิ่มโดยทีม Smoke Finder",
   'rule.taxi_stand.label': "จุดจอดแท็กซี่หรือพื้นที่เข้าคิว",
   'rule.taxi_stand.reason': "ห้ามสูบบุหรี่ในพื้นที่เข้าคิวที่กำหนด เช่น จุดจอดแท็กซี่",
-  'rules.checked': "ตรวจสอบกับรายการของ NEA (อัปเดต {nea}) เมื่อ {on}",
+  'rules.checked': "ตรวจสอบกับรายการของ NEA เมื่อ {on}",
   'crash.title': "เกิดข้อผิดพลาด",
   'crash.body': "ขออภัย หน้านี้มีปัญหา ระบบได้รายงานแล้ว โปรดโหลดแอปใหม่",
   'crash.reload': "โหลดใหม่",

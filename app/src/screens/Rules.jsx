@@ -254,7 +254,7 @@ export default function Rules() {
           <a href={NEA_SOURCE} target="_blank" rel="noopener noreferrer" className="underline">
             {t('rules.sourceLink')}
           </a>
-          . {t('rules.owners')} {t('rules.checked', { on: day(RULES_CHECKED.on), nea: day(RULES_CHECKED.neaPageUpdated) })}
+          . {t('rules.owners')} {t('rules.checked', { on: day(RULES_CHECKED.on) })}
         </p>
         <p>
           <a href={lang === 'en' ? '/guide/where-can-i-smoke-in-singapore.html' : `/guide/${lang}/where-can-i-smoke-in-singapore.html`} className="underline">
